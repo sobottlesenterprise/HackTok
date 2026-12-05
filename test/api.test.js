@@ -6,7 +6,8 @@ import path from 'node:path';
 import { openDb } from '../src/db.js';
 import { createApp } from '../src/app.js';
 
-let server, base, tmp;
+let server, base, tmp, db;
+const png = () => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' });
 
 // Fake Slack API used by the OAuth callback.
 const fakeSlack = async (url) => {
@@ -24,7 +25,7 @@ const fakeSlack = async (url) => {
 before(async () => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hacktok-'));
   const app = createApp({
-    db: openDb(':memory:'),
+    db: (db = openDb(':memory:')),
     uploadsDir: path.join(tmp, 'uploads'),
     slack: { enabled: true, clientId: 'id', clientSecret: 's', redirectUri: 'http://x/cb', teamId: 'T0266FRGM' },
     fetchImpl: fakeSlack,
@@ -97,8 +98,9 @@ test('full flow: signup, post, like, comment, share, feed', async () => {
   const post = r.body.post;
   assert.equal(post.repo_url, 'https://github.com/alice/game');
   assert.equal(post.program.slug, 'sprig');
-  assert.equal(post.media_type, 'image');
-  assert.equal((await fetch(base + post.media_url)).status, 200);
+  assert.equal(post.media_type, 'slideshow');
+  assert.equal(post.slides.length, 1);
+  assert.equal((await fetch(base + post.slides[0])).status, 200);
 
   // Like (idempotent) and unlike.
   r = await b.call('POST', `/api/posts/${post.id}/like`);
@@ -125,7 +127,7 @@ test('full flow: signup, post, like, comment, share, feed', async () => {
   assert.equal(r.body.share_count, 1);
 
   // Feed.
-  for (const sort of ['hot', 'new', 'lost']) {
+  for (const sort of ['hot', 'new']) {
     r = await b.call('GET', `/api/posts?sort=${sort}`);
     assert.equal(r.body.posts.length, 1, sort);
     const p = r.body.posts[0];
@@ -208,6 +210,7 @@ test('post pages server-render Open Graph tags for Slack unfurls', async () => {
   const fd = new FormData();
   fd.set('title', '<b>Robot</b> arm');
   fd.set('repo_url', 'https://github.com/frank/arm');
+  fd.set('media', png(), 'arm.png');
   const { body } = await c.call('POST', '/api/posts', fd);
   const html = await (await fetch(`${base}/p/${body.post.id}`)).text();
   assert.match(html, /og:title" content="&lt;b&gt;Robot&lt;\/b&gt; arm · HackTok"/);
@@ -237,4 +240,66 @@ test('video links: YouTube/Instagram/TikTok are embedded, other links rejected, 
   assert.equal(r.body.post.thumbnail_url, 'https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg');
   assert.equal((await post('https://youtu.be/abcDEF12345')).status, 409);
   assert.equal((await post('https://vimeo.com/123456')).status, 400);
+});
+
+test('posts must be a video or a slideshow; slideshows take up to 10 images', async () => {
+  const c = client();
+  await c.call('POST', '/api/auth/signup', { username: 'heidi', password: 'password8' });
+  const make = (files, extra = {}) => {
+    const fd = new FormData();
+    fd.set('title', 'Thing');
+    for (const [k, v] of Object.entries(extra)) fd.set(k, v);
+    for (const [blob, name] of files) fd.append('media', blob, name);
+    return c.call('POST', '/api/posts', fd);
+  };
+  const mp4 = () => new Blob([new Uint8Array(16)], { type: 'video/mp4' });
+
+  // Links alone are not a post any more.
+  let r = await make([], { demo_url: 'https://example.com', repo_url: 'https://github.com/x/y' });
+  assert.equal(r.status, 400);
+
+  r = await make([[png(), '1.png'], [png(), '2.png'], [png(), '3.png']], { demo_url: 'example.com' });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.post.media_type, 'slideshow');
+  assert.equal(r.body.post.slides.length, 3);
+  assert.equal(r.body.post.demo_url, 'https://example.com/');
+
+  r = await make([[mp4(), 'a.mp4']]);
+  assert.equal(r.body.post.media_type, 'video');
+  assert.deepEqual(r.body.post.slides, []);
+
+  assert.equal((await make([[mp4(), 'a.mp4'], [png(), '1.png']])).status, 400, 'video + images');
+  assert.equal((await make(Array.from({ length: 11 }, (_, i) => [png(), `${i}.png`]))).status, 400, '11 images');
+  assert.equal((await make([[new Blob(['<svg/>'], { type: 'image/svg+xml' }), 'x.svg']])).status, 400, 'svg');
+
+  // Text-only posts left over from older versions are hidden from feeds and counts.
+  const uid = db.prepare("SELECT id FROM users WHERE username = 'heidi'").get().id;
+  db.prepare("INSERT INTO posts (user_id, title) VALUES (?, 'old text post')").run(uid);
+  r = await c.call('GET', '/api/posts?user=heidi');
+  assert.equal(r.body.posts.length, 2);
+  assert.ok(r.body.posts.every((p) => p.media_type));
+  assert.equal((await c.call('GET', '/api/users/heidi')).body.user.stats.posts, 2);
+});
+
+test('old single-image posts are migrated to one-slide slideshows', async () => {
+  const fs2 = await import('node:fs');
+  const file = path.join(tmp, 'old.db');
+  const { DatabaseSync } = await import('node:sqlite');
+  const old = new DatabaseSync(file);
+  old.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, display_name TEXT NOT NULL,
+      password_hash TEXT NOT NULL, bio TEXT NOT NULL DEFAULT '', slack_id TEXT UNIQUE, slack_team_id TEXT, slack_name TEXT,
+      slack_avatar TEXT, created_at INTEGER NOT NULL DEFAULT (unixepoch()));
+    CREATE TABLE posts (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, program_id INTEGER, title TEXT NOT NULL,
+      caption TEXT NOT NULL DEFAULT '', media_path TEXT, media_type TEXT, demo_url TEXT, repo_url TEXT,
+      share_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT (unixepoch()));
+    INSERT INTO users (username, display_name, password_hash) VALUES ('old', 'Old', '');
+    INSERT INTO posts (user_id, title, media_path, media_type) VALUES (1, 'pic', 'abc.png', 'image');`);
+  old.close();
+  const migrated = openDb(file);
+  const row = migrated.prepare('SELECT media_type, slides, media_path FROM posts').get();
+  assert.equal(row.media_type, 'slideshow');
+  assert.equal(row.slides, '["abc.png"]');
+  assert.equal(row.media_path, null);
+  migrated.close();
+  fs2.rmSync(file, { force: true });
 });

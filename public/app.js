@@ -57,8 +57,6 @@ function avatar(user, cls = '') {
   return h('div', { class: `avatar ${cls}`, 'aria-hidden': 'true' }, (user.display_name || user.username || '?')[0].toUpperCase());
 }
 const slackBadge = (u) => (u.slack_verified || u.slack ? h('span', { class: 'badge', title: 'Hack Club Slack connected' }, '# slack') : null);
-const programChip = (p) =>
-  p && h('a', { class: 'chip', href: `/program/${p.slug}`, 'data-link': true, style: { '--c': p.color } }, p.name);
 
 function requireLogin(why) {
   if (state.me) return true;
@@ -119,7 +117,7 @@ function route() {
   if (path === '/new') return showNew();
   if (path === '/login') return showLogin();
   if (path === '/programs') return showPrograms();
-  view.replaceChildren(h('div', { class: 'empty' }, h('div', {}, h('h2', {}, 'Lost?'), h('a', { href: '/', 'data-link': true }, 'Back to the feed'))));
+  view.replaceChildren(h('div', { class: 'empty' }, h('div', {}, h('h2', {}, 'Page not found'), h('a', { href: '/', 'data-link': true }, 'Back to the feed'))));
 }
 
 // ---------------- feed ----------------
@@ -145,6 +143,7 @@ function showFeed({ program, first }) {
         // Embedded players (YouTube/Instagram/TikTok) only exist while on screen,
         // so a long feed doesn't load (or play) dozens of iframes at once.
         en.target.embed?.(en.isIntersecting);
+        en.target.slideshow?.(en.isIntersecting);
         const v = $('video', en.target);
         if (!v) continue;
         if (en.isIntersecting) v.play().catch(() => {});
@@ -161,7 +160,7 @@ function showFeed({ program, first }) {
   };
 
   const add = (post) => {
-    if (seen.has(post.id)) return;
+    if (seen.has(post.id) || !post.media_type) return; // text-only posts from older versions aren't shown
     seen.add(post.id);
     const s = slide(post);
     feed.insertBefore(s, sentinel);
@@ -248,17 +247,41 @@ function slide(post) {
       mute.textContent = video.muted ? '🔇 tap for sound' : '🔊';
     } }, '🔇 tap for sound');
     stage.append(video, mute);
-  } else if (post.media_type === 'image') {
-    stage.append(h('img', { class: 'blur', src: post.media_url, alt: '' }), h('img', { class: 'media', src: post.media_url, alt: post.title }));
-  } else {
-    const link = post.demo_url || post.repo_url;
-    const hue = (post.id * 47) % 360;
-    stage.style.background = `linear-gradient(160deg, hsl(${hue} 70% 35%), hsl(${(hue + 60) % 360} 70% 18%))`;
-    stage.append(
-      h('div', { class: 'textcard' },
-        h('div', { class: 'big' }, post.title),
-        link && h('div', { class: 'host' }, new URL(link).host + new URL(link).pathname.replace(/\/$/, '')))
-    );
+  } else if (post.media_type === 'slideshow') {
+    const imgs = post.slides;
+    const track = h('div', { class: 'slides' }, imgs.map((src, i) =>
+      h('div', { class: 'slide-img' },
+        h('img', { class: 'blur', src, alt: '' }),
+        h('img', { class: 'media', src, alt: `${post.title} (${i + 1}/${imgs.length})`, loading: i ? 'lazy' : 'eager' }))));
+    stage.append(track);
+    if (imgs.length > 1) {
+      const dots = h('div', { class: 'dots' }, imgs.map(() => h('span')));
+      const counter = h('div', { class: 'counter' });
+      const go = (i) => track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
+      const current = () => (track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0);
+      const prev = h('button', { class: 'nav prev', 'aria-label': 'Previous image', onclick: () => { stopAuto(); go(current() - 1); } }, '‹');
+      const next = h('button', { class: 'nav next', 'aria-label': 'Next image', onclick: () => { stopAuto(); go(current() + 1); } }, '›');
+      const update = () => {
+        const c = current();
+        [...dots.children].forEach((d, i) => d.classList.toggle('on', i === c));
+        counter.textContent = `${c + 1}/${imgs.length}`;
+        prev.hidden = c === 0;
+        next.hidden = c === imgs.length - 1;
+      };
+      track.addEventListener('scroll', update, { passive: true });
+      update();
+      stage.append(dots, counter, prev, next);
+      // Auto-advance while on screen, like a photo-mode post; stops once you swipe yourself.
+      let timer = null;
+      let userTook = false;
+      const stopAuto = () => { userTook = true; clearInterval(timer); };
+      track.addEventListener('pointerdown', stopAuto);
+      track.addEventListener('touchstart', stopAuto, { passive: true });
+      section.slideshow = (visible) => {
+        clearInterval(timer);
+        if (visible && !userTook) timer = setInterval(() => go((current() + 1) % imgs.length), 3500);
+      };
+    }
   }
 
   // Tap: pause/play video. Double-tap: like.
@@ -284,13 +307,8 @@ function slide(post) {
     h('div', { class: 'overlay' },
       h('a', { class: 'author', href: `/u/${post.author.username}`, 'data-link': true },
         `@${post.author.username}`, slackBadge(post.author), h('span', { class: 'muted', style: { fontWeight: 400 } }, `· ${ago(post.created_at)}`)),
-      programChip(post.program),
       h('h2', { class: 'post-title' }, post.title),
-      caption,
-      h('div', { class: 'links' },
-        post.demo_url && h('a', { class: 'demo', href: post.demo_url, target: '_blank', rel: 'noopener noreferrer' }, '▶ Try the demo'),
-        post.repo_url && h('a', { href: post.repo_url, target: '_blank', rel: 'noopener noreferrer' }, '</> Code'),
-        post.video_url && h('a', { href: post.video_url, target: '_blank', rel: 'noopener noreferrer' }, `↗ Watch on ${providerName(post.video_url)}`)))
+      caption)
   );
 
   const likeCount = h('span', {}, fmt(post.like_count));
@@ -329,10 +347,47 @@ function slide(post) {
       likeBtn,
       h('button', { 'aria-label': 'Comments', onclick: () => openComments(post, () => render()) },
         h('span', { class: 'ico' }, '💬'), commentCount),
+      h('button', { 'aria-label': 'Links', onclick: () => openLinks(post) },
+        h('span', { class: 'ico' }, '🔗'), h('span', {}, String(postLinks(post).length))),
       h('button', { 'aria-label': 'Share', onclick: () => share(post, render) },
         h('span', { class: 'ico' }, '↗'), shareCount))
   );
   return section;
+}
+
+// ---------------- links panel ----------------
+function postLinks(post) {
+  const ext = (url, label, icon) => ({ url, label, icon, sub: url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), external: true });
+  return [
+    post.program && { url: `/program/${post.program.slug}`, label: post.program.name, sub: 'Program: see more projects from it', icon: '◎', color: post.program.color },
+    post.demo_url && ext(post.demo_url, 'Project demo', '▶'),
+    post.repo_url && ext(post.repo_url, /github\.com/.test(post.repo_url) ? 'GitHub' : 'Code', '</>'),
+    post.video_url && ext(post.video_url, `Original on ${providerName(post.video_url)}`, '↗'),
+  ].filter(Boolean);
+}
+
+function openLinks(post) {
+  const links = postLinks(post);
+  const list = h('div', { class: 'list' },
+    links.length
+      ? links.map((l) => h('a', {
+          class: 'link-row', href: l.url,
+          ...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : { 'data-link': true }),
+        },
+          h('span', { class: 'link-ico', style: l.color ? { background: l.color } : {} }, l.icon),
+          h('span', { class: 'link-text' }, h('b', {}, l.label), h('small', {}, l.sub)),
+          h('span', { class: 'muted' }, l.external ? '↗' : '›')))
+      : h('p', { class: 'muted' }, 'No links on this post.'));
+  openSheet('Links', list);
+}
+
+function openSheet(titleText, body, footer) {
+  closeSheet();
+  const back = h('div', { class: 'sheet-back', onclick: closeSheet });
+  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-label': typeof titleText === 'string' ? titleText : 'Comments' },
+    h('header', {}, titleText, h('button', { onclick: closeSheet, 'aria-label': 'Close' }, '×')), body, footer);
+  sheetEls = [back, sheet];
+  document.body.append(back, sheet);
 }
 
 async function share(post, render) {
@@ -416,11 +471,7 @@ async function openComments(post, onChange) {
     return el;
   };
 
-  const back = h('div', { class: 'sheet-back', onclick: closeSheet });
-  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Comments' },
-    h('header', {}, title, h('button', { onclick: closeSheet, 'aria-label': 'Close' }, '×')), list, form);
-  sheetEls = [back, sheet];
-  document.body.append(back, sheet);
+  openSheet(title, list, form);
   try {
     const { comments } = await api(`/api/posts/${post.id}/comments`);
     list.replaceChildren(...(comments.length ? comments.map(commentEl) : [h('p', { class: 'muted' }, 'No comments yet. Start the conversation!')]));
@@ -435,17 +486,25 @@ function showNew() {
   setChrome({});
   if (!state.me) return navigate('/login?next=/new', { replace: true });
   const err = h('p', { class: 'error' });
-  const preview = h('div');
-  const fileInput = h('input', { type: 'file', name: 'media', accept: 'video/*,image/*', hidden: true });
+  const preview = h('div', { class: 'preview' });
+  const fileInput = h('input', { type: 'file', name: 'media', multiple: true, accept: 'video/*,image/png,image/jpeg,image/webp,image/gif', hidden: true });
   const drop = h('div', { class: 'drop', tabIndex: 0, onclick: () => fileInput.click(), onkeydown: (e) => e.key === 'Enter' && fileInput.click() },
-    h('div', {}, '📹 Add a video or screenshot'), h('small', {}, 'Vertical videos look best. Max 60 MB.'), preview);
+    h('div', {}, '📹 Add a video, or 🖼️ pick up to 10 images for a slideshow'),
+    h('small', {}, 'Vertical (9:16) looks best. Max 60 MB per file.'), preview);
   fileInput.addEventListener('change', () => {
-    const f = fileInput.files[0];
+    const files = [...fileInput.files];
     preview.replaceChildren();
-    drop.classList.toggle('has', Boolean(f));
-    if (!f) return;
-    const url = URL.createObjectURL(f);
-    preview.append(f.type.startsWith('video/') ? h('video', { src: url, muted: true, autoplay: true, loop: true, playsInline: true }) : h('img', { src: url, alt: '' }));
+    drop.classList.toggle('has', files.length > 0);
+    err.textContent = '';
+    if (!files.length) return;
+    if (files.some((f) => f.type.startsWith('video/')) && files.length > 1)
+      err.textContent = 'Pick one video, or up to 10 images, not both.';
+    else if (files.length > 10) err.textContent = 'A slideshow can have at most 10 images.';
+    for (const f of files) {
+      const url = URL.createObjectURL(f);
+      preview.append(f.type.startsWith('video/') ? h('video', { src: url, muted: true, autoplay: true, loop: true, playsInline: true }) : h('img', { src: url, alt: '' }));
+    }
+    if (files.length > 1) preview.append(h('small', { class: 'muted' }, `Slideshow: ${files.length} images, in this order`));
   });
 
   const select = h('select', { name: 'program' }, h('option', { value: '' }, 'Not part of a program'),
@@ -586,10 +645,10 @@ async function showProfile(username) {
 
   const tile = (p) => {
     const a = h('a', { class: 'tile', href: `/p/${p.id}`, 'data-link': true });
-    if (p.media_type === 'image') a.append(h('img', { src: p.media_url, alt: '', loading: 'lazy' }));
+    if (!p.media_type) return null;
+    if (p.slides.length) a.append(h('img', { src: p.slides[0], alt: '', loading: 'lazy' }), p.slides.length > 1 && h('span', { class: 'tile-badge' }, `▤ ${p.slides.length}`));
     else if (p.thumbnail_url) a.append(h('img', { src: p.thumbnail_url, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }));
     else if (p.media_type === 'video') a.append(h('video', { src: `${p.media_url}#t=0.5`, muted: true, preload: 'metadata' }));
-    else a.style.background = `linear-gradient(160deg, hsl(${(p.id * 47) % 360} 70% 35%), hsl(${(p.id * 47 + 60) % 360} 70% 18%))`;
     a.append(h('div', { class: 't' }, p.title, h('span', {}, `♥ ${fmt(p.like_count)}  💬 ${fmt(p.comment_count)}`)));
     return a;
   };

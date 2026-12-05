@@ -21,6 +21,8 @@ import { embedSrc, parseVideoLink, thumbnailFor } from './embeds.js';
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const STATE_COOKIE = 'hacktok_slack_state';
 const PAGE_SIZE = 10;
+const MAX_SLIDES = 10;
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 const LIMITS = { title: 100, caption: 2000, comment: 500, bio: 300, displayName: 50 };
 
@@ -101,10 +103,11 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
         cb(null, `${crypto.randomBytes(12).toString('hex')}${ext}`);
       },
     }),
-    limits: { fileSize: 60 * 1024 * 1024, files: 1 },
+    limits: { fileSize: 60 * 1024 * 1024, files: MAX_SLIDES },
     fileFilter: (_req, file, cb) => {
-      if (/^(video|image)\//.test(file.mimetype)) cb(null, true);
-      else cb(bad('Only images and videos can be uploaded'));
+      // Raster images only: an uploaded SVG could run scripts when opened directly.
+      if (/^video\//.test(file.mimetype) || IMAGE_TYPES.includes(file.mimetype)) cb(null, true);
+      else cb(bad('Only videos and PNG/JPEG/WebP/GIF images can be uploaded'));
     },
   });
 
@@ -232,7 +235,7 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
       .prepare(
         `SELECT p.slug, p.name, p.color, COUNT(po.id) AS post_count
          FROM programs p LEFT JOIN posts po ON po.program_id = p.id
-         GROUP BY p.id ORDER BY (p.slug = 'other'), post_count DESC, p.name`
+         AND po.media_type IS NOT NULL GROUP BY p.id ORDER BY (p.slug = 'other'), post_count DESC, p.name`
       )
       .all();
     res.json({ programs });
@@ -254,6 +257,7 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
     title: r.title,
     caption: r.caption,
     media_url: r.media_path ? `/uploads/${r.media_path}` : null,
+    slides: r.slides ? JSON.parse(r.slides).map((f) => `/uploads/${f}`) : [],
     video_url: r.video_url,
     embed_url: r.video_url ? embedSrc(r.video_url) : null,
     thumbnail_url: r.video_url ? thumbnailFor(r.video_url) : null,
@@ -281,10 +285,11 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
   };
 
   app.get('/api/posts', (req, res) => {
-    const sort = ['new', 'hot', 'lost'].includes(req.query.sort) ? req.query.sort : 'hot';
+    const sort = req.query.sort === 'new' ? 'new' : 'hot';
     const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
     const params = { me: req.user?.id ?? 0, limit: PAGE_SIZE + 1, offset };
-    const where = [];
+    // Only video and slideshow posts are shown (hides text-only posts from older versions).
+    const where = ['po.media_type IS NOT NULL'];
     if (req.query.program) {
       where.push('pr.slug = :program');
       params.program = String(req.query.program);
@@ -298,15 +303,12 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
       // Engagement decays with age so new projects get a shot.
       hot: `(1.0 + like_count + 2 * comment_count + po.share_count) /
             ((unixepoch() - po.created_at) / 3600.0 + 2) DESC, po.id DESC`,
-      // "Lost & Found": the least-seen projects, with a shuffle so it's different each visit.
-      lost: `(like_count + comment_count + po.share_count) ASC, po.created_at ASC, po.id`,
     }[sort];
     const sql = `SELECT * FROM (${POST_SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''})
                  po ORDER BY ${order} LIMIT :limit OFFSET :offset`;
     const rows = db.prepare(sql).all(params);
     const more = rows.length > PAGE_SIZE;
-    let posts = rows.slice(0, PAGE_SIZE).map(shapePost);
-    if (sort === 'lost') posts = posts.sort(() => Math.random() - 0.5);
+    const posts = rows.slice(0, PAGE_SIZE).map(shapePost);
     res.json({ posts, next_offset: more ? offset + PAGE_SIZE : null });
   });
 
@@ -316,7 +318,8 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
     res.json({ post });
   });
 
-  app.post('/api/posts', requireUser, upload.single('media'), (req, res) => {
+  app.post('/api/posts', requireUser, upload.array('media', MAX_SLIDES), (req, res) => {
+    const files = req.files ?? [];
     try {
       const title = cleanText(req.body.title, LIMITS.title, 'Title', { required: true });
       const caption = cleanText(req.body.caption, LIMITS.caption, 'Caption');
@@ -325,30 +328,32 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
       if (req.body.video_url) {
         const v = parseVideoLink(cleanUrl(req.body.video_url, 'Video link'));
         if (!v) throw bad('Video link must be a YouTube Short/video, Instagram Reel or TikTok');
-        if (req.file) throw bad('Upload a file or paste a video link, not both');
+        if (files.length) throw bad('Upload files or paste a video link, not both');
         videoUrl = v.source;
         if (db.prepare('SELECT 1 FROM posts WHERE video_url = ?').get(videoUrl))
           throw new HttpError(409, 'Someone already posted that video');
       }
       const repoUrl = cleanUrl(req.body.repo_url, 'Repo link');
-      if (!req.file && !videoUrl && !demoUrl && !repoUrl)
-        throw bad('Add a video/image, a demo link or a repo link so people can see what you made');
+      const videos = files.filter((f) => f.mimetype.startsWith('video/'));
+      if (!files.length && !videoUrl) throw bad('Add a video, a video link, or images for a slideshow');
+      if (videos.length && files.length > 1) throw bad('Upload one video, or up to 10 images for a slideshow, not both');
       let programId = null;
       if (req.body.program) {
         const p = db.prepare('SELECT id FROM programs WHERE slug = ?').get(String(req.body.program));
         if (!p) throw bad('Unknown program');
         programId = p.id;
       }
-      const mediaType = req.file ? (req.file.mimetype.startsWith('video/') ? 'video' : 'image') : videoUrl ? 'embed' : null;
+      const mediaType = videoUrl ? 'embed' : videos.length ? 'video' : 'slideshow';
+      const slides = mediaType === 'slideshow' ? JSON.stringify(files.map((f) => f.filename)) : null;
       const { lastInsertRowid } = db
         .prepare(
-          `INSERT INTO posts (user_id, program_id, title, caption, media_path, media_type, video_url, demo_url, repo_url)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO posts (user_id, program_id, title, caption, media_path, media_type, video_url, slides, demo_url, repo_url)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
-        .run(req.user.id, programId, title, caption, req.file?.filename ?? null, mediaType, videoUrl, demoUrl, repoUrl);
+        .run(req.user.id, programId, title, caption, videos[0]?.filename ?? null, mediaType, videoUrl, slides, demoUrl, repoUrl);
       res.status(201).json({ post: getPost(Number(lastInsertRowid), req.user.id) });
     } catch (e) {
-      if (req.file) fs.rm(req.file.path, { force: true }, () => {});
+      for (const f of files) fs.rm(f.path, { force: true }, () => {});
       throw e;
     }
   });
@@ -358,7 +363,8 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
     if (!post) throw new HttpError(404, 'Post not found');
     if (post.user_id !== req.user.id) throw new HttpError(403, 'That is not your post');
     db.prepare('DELETE FROM posts WHERE id = ?').run(post.id);
-    if (post.media_path) fs.rm(path.join(uploadsDir, post.media_path), { force: true }, () => {});
+    for (const f of [post.media_path, ...(post.slides ? JSON.parse(post.slides) : [])])
+      if (f) fs.rm(path.join(uploadsDir, f), { force: true }, () => {});
     res.json({ ok: true });
   });
 
@@ -438,7 +444,7 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
       .prepare(
         `SELECT COUNT(*) AS posts,
            (SELECT COUNT(*) FROM likes l JOIN posts p ON p.id = l.post_id WHERE p.user_id = :id) AS likes
-         FROM posts WHERE user_id = :id`
+         FROM posts WHERE user_id = :id AND media_type IS NOT NULL`
       )
       .get({ id: u.id });
     res.json({ user: { ...publicUser(u), stats } });
@@ -451,7 +457,7 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
   const indexHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
   const renderIndex = (meta) => {
     const title = meta?.title ? `${meta.title} · HackTok` : 'HackTok — what Hack Clubbers shipped';
-    const desc = meta?.description || 'Swipe through projects from Hack Club programs. Like, comment, share, and find the ones that got lost.';
+    const desc = meta?.description || 'Swipe through projects from Hack Club programs. Like, comment and share what Hack Clubbers ship.';
     let tags = `<title>${escapeHtml(title)}</title>
     <meta property="og:title" content="${escapeHtml(title)}">
     <meta property="og:description" content="${escapeHtml(desc)}">
@@ -469,7 +475,7 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
     const meta = post && {
       title: post.title,
       description: `${post.program ? `[${post.program.name}] ` : ''}by @${post.author.username}${post.caption ? ` — ${post.caption.slice(0, 200)}` : ''}`,
-      image: post.media_type === 'image' ? origin + post.media_url : post.thumbnail_url,
+      image: post.slides[0] ? origin + post.slides[0] : post.thumbnail_url,
       video: post.media_type === 'video' ? origin + post.media_url : null,
     };
     res.type('html').send(renderIndex(meta));
@@ -483,7 +489,10 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
     if (err instanceof multer.MulterError) {
-      const msg = err.code === 'LIMIT_FILE_SIZE' ? 'File is too big (max 60 MB)' : err.message;
+      const msg =
+        err.code === 'LIMIT_FILE_SIZE' ? 'File is too big (max 60 MB)'
+        : err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE' ? `A slideshow can have at most ${MAX_SLIDES} images`
+        : err.message;
       return res.status(400).json({ error: msg });
     }
     const status = err.status || err.statusCode || 500;

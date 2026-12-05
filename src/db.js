@@ -65,6 +65,7 @@ export function openDb(file) {
       media_path TEXT,
       media_type TEXT,
       video_url TEXT,
+      slides TEXT, -- JSON array of uploaded image filenames, for slideshows
       demo_url TEXT,
       repo_url TEXT,
       share_count INTEGER NOT NULL DEFAULT 0,
@@ -99,6 +100,10 @@ export function openDb(file) {
   // Migrations for databases created before a column existed.
   const cols = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
   if (!cols.includes('video_url')) db.exec('ALTER TABLE posts ADD COLUMN video_url TEXT');
+  if (!cols.includes('slides')) db.exec('ALTER TABLE posts ADD COLUMN slides TEXT');
+  // Single-image posts from before slideshows existed become one-slide slideshows.
+  db.exec(`UPDATE posts SET media_type = 'slideshow', slides = json_array(media_path), media_path = NULL
+           WHERE media_type = 'image' AND media_path IS NOT NULL`);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS posts_video_url ON posts(video_url) WHERE video_url IS NOT NULL');
 
   return db;

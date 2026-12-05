@@ -12,11 +12,11 @@ HackTok puts every project in one feed, built for a short attention span: one pr
 
 ## Features
 
-- **Vertical swipe feed** with video autoplay, double-tap to like, and tap to pause.
-- **Three feeds:** *For You* (engagement that decays with age, so new projects get a chance), *New*, and **Lost & Found**: the projects with the least attention, so forgotten work gets found.
-- **Posts** take a video or image, a title, a caption, a **program** tag, a **demo link** and a **repo link**. A post with only links becomes a bold text card.
+- **Video and slideshows only.** Every post is either a video (uploaded, or an embedded YouTube Short / Instagram Reel / TikTok) or a slideshow of 1–10 images. Slideshows swipe sideways and auto-advance while on screen.
+- **Vertical swipe feed** with video autoplay, double-tap to like, and tap to pause. Two feeds: *For You* (engagement that decays with age, so new projects get a chance) and *New*.
+- **Links panel:** the 🔗 button on the side opens a panel with the links the poster added: the program, the project demo and the GitHub repo, plus the original post for embedded videos. Links never take over the screen.
 - **YouTube Shorts, Instagram Reels and TikToks** can be posted by pasting the link. They are embedded rather than re-uploaded, so the views and credit stay with the original creator. A player only loads while its post is on screen.
-- **Seeded with real Hack Club Shorts:** `npm run seed` imports the videos listed in `src/socials.json` as the `@lostandfound` account. To add more, put the link in that file and run the seed again; links already imported are skipped.
+- **Seeded with real Hack Club Shorts:** `npm run seed` imports the videos listed in `src/socials.json` as the `@hackclub_clips` account, and adds a few demo slideshow posts whose images are in `seed-assets/`. To add more, put the link in that file and run the seed again; links already imported are skipped.
 - **Likes, comments, shares.** Sharing uses the native share sheet or copies the link. Post links server-render Open Graph tags, so they unfurl properly when pasted into Slack.
 - **Programs** page, and a filtered feed for each program.
 - **Profiles** showing a grid of your posts, with your bio and stats.
@@ -79,7 +79,7 @@ src/
   db.js       schema + seeded program list
   auth.js     password hashing, sessions, cookies
   slack.js    Sign in with Slack (OIDC)
-  seed.js     imports src/socials.json + demo data
+  seed.js     imports src/socials.json + demo slideshows (seed-assets/)
   socials.json  Hack Club Shorts/Reels/TikToks to import
   embeds.js   YouTube / Instagram / TikTok link parsing and embed URLs
 public/       index.html, app.js, styles.css
@@ -88,7 +88,7 @@ test/         API tests (node:test)
 
 ## Ideas for after the MVP
 
-- Import existing posts from `#ship`, `#scrapbook` and program galleries, so the "lost" archive fills itself.
+- Import existing posts from `#ship`, `#scrapbook` and program galleries, so the feed fills itself.
 - Pull the list of programs from the Hack Club YSWS database instead of a hard-coded list.
 - Follows and notifications, including a Slack DM when someone comments on your post.
 - Video transcoding and thumbnails, and object storage instead of the local disk.
