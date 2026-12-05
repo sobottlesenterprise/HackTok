@@ -64,6 +64,7 @@ export function openDb(file) {
       caption TEXT NOT NULL DEFAULT '',
       media_path TEXT,
       media_type TEXT,
+      video_url TEXT,
       demo_url TEXT,
       repo_url TEXT,
       share_count INTEGER NOT NULL DEFAULT 0,
@@ -94,6 +95,11 @@ export function openDb(file) {
     'INSERT OR IGNORE INTO programs (slug, name, color) VALUES (?, ?, ?)'
   );
   for (const p of DEFAULT_PROGRAMS) insertProgram.run(...p);
+
+  // Migrations for databases created before a column existed.
+  const cols = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
+  if (!cols.includes('video_url')) db.exec('ALTER TABLE posts ADD COLUMN video_url TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS posts_video_url ON posts(video_url) WHERE video_url IS NOT NULL');
 
   return db;
 }

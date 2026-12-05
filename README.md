@@ -15,6 +15,8 @@ HackTok puts every project in one feed, built for a short attention span: one pr
 - **Vertical swipe feed** with video autoplay, double-tap to like, and tap to pause.
 - **Three feeds:** *For You* (engagement that decays with age, so new projects get a chance), *New*, and **Lost & Found**: the projects with the least attention, so forgotten work gets found.
 - **Posts** take a video or image, a title, a caption, a **program** tag, a **demo link** and a **repo link**. A post with only links becomes a bold text card.
+- **YouTube Shorts, Instagram Reels and TikToks** can be posted by pasting the link. They are embedded rather than re-uploaded, so the views and credit stay with the original creator. A player only loads while its post is on screen.
+- **Seeded with real Hack Club Shorts:** `npm run seed` imports the videos listed in `src/socials.json` as the `@lostandfound` account. To add more, put the link in that file and run the seed again; links already imported are skipped.
 - **Likes, comments, shares.** Sharing uses the native share sheet or copies the link. Post links server-render Open Graph tags, so they unfurl properly when pasted into Slack.
 - **Programs** page, and a filtered feed for each program.
 - **Profiles** showing a grid of your posts, with your bio and stats.
@@ -42,6 +44,20 @@ npm test
 
 Copy `.env.example` to `.env` to configure it. The settings are the port, the public URL, the data directory and the Slack credentials.
 
+### Using it on your phone
+
+**Same Wi-Fi (quickest):** run `npm start` on your computer. It prints a line like `on your phone (same Wi-Fi): http://192.168.1.23:3000`. Open that address in your phone's browser. If it doesn't load, your computer's firewall is probably blocking port 3000: allow Node through it. On Windows, click "Allow" when the firewall prompt appears the first time.
+
+**From anywhere, or to show the judges:** expose your local server with a tunnel, then open the `https://…` URL it prints on any device:
+
+```bash
+npx cloudflared tunnel --url http://localhost:3000
+```
+
+Over https, the share button opens the phone's native share sheet. On plain http it falls back to copying the link.
+
+Add it to your home screen ("Share → Add to Home Screen" on iPhone, "⋮ → Add to Home screen" on Android) and it opens full-screen like an app.
+
 ### Setting up Slack linking
 
 1. Create an app at <https://api.slack.com/apps>.
@@ -63,7 +79,9 @@ src/
   db.js       schema + seeded program list
   auth.js     password hashing, sessions, cookies
   slack.js    Sign in with Slack (OIDC)
-  seed.js     demo data
+  seed.js     imports src/socials.json + demo data
+  socials.json  Hack Club Shorts/Reels/TikToks to import
+  embeds.js   YouTube / Instagram / TikTok link parsing and embed URLs
 public/       index.html, app.js, styles.css
 test/         API tests (node:test)
 ```

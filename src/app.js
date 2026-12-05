@@ -16,6 +16,7 @@ import {
   verifyPassword,
 } from './auth.js';
 import { authorizeUrl, fetchSlackIdentity, newState } from './slack.js';
+import { embedSrc, parseVideoLink, thumbnailFor } from './embeds.js';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const STATE_COOKIE = 'hacktok_slack_state';
@@ -253,6 +254,9 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
     title: r.title,
     caption: r.caption,
     media_url: r.media_path ? `/uploads/${r.media_path}` : null,
+    video_url: r.video_url,
+    embed_url: r.video_url ? embedSrc(r.video_url) : null,
+    thumbnail_url: r.video_url ? thumbnailFor(r.video_url) : null,
     media_type: r.media_type,
     demo_url: r.demo_url,
     repo_url: r.repo_url,
@@ -317,8 +321,17 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
       const title = cleanText(req.body.title, LIMITS.title, 'Title', { required: true });
       const caption = cleanText(req.body.caption, LIMITS.caption, 'Caption');
       const demoUrl = cleanUrl(req.body.demo_url, 'Demo link');
+      let videoUrl = null;
+      if (req.body.video_url) {
+        const v = parseVideoLink(cleanUrl(req.body.video_url, 'Video link'));
+        if (!v) throw bad('Video link must be a YouTube Short/video, Instagram Reel or TikTok');
+        if (req.file) throw bad('Upload a file or paste a video link, not both');
+        videoUrl = v.source;
+        if (db.prepare('SELECT 1 FROM posts WHERE video_url = ?').get(videoUrl))
+          throw new HttpError(409, 'Someone already posted that video');
+      }
       const repoUrl = cleanUrl(req.body.repo_url, 'Repo link');
-      if (!req.file && !demoUrl && !repoUrl)
+      if (!req.file && !videoUrl && !demoUrl && !repoUrl)
         throw bad('Add a video/image, a demo link or a repo link so people can see what you made');
       let programId = null;
       if (req.body.program) {
@@ -326,13 +339,13 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
         if (!p) throw bad('Unknown program');
         programId = p.id;
       }
-      const mediaType = req.file ? (req.file.mimetype.startsWith('video/') ? 'video' : 'image') : null;
+      const mediaType = req.file ? (req.file.mimetype.startsWith('video/') ? 'video' : 'image') : videoUrl ? 'embed' : null;
       const { lastInsertRowid } = db
         .prepare(
-          `INSERT INTO posts (user_id, program_id, title, caption, media_path, media_type, demo_url, repo_url)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO posts (user_id, program_id, title, caption, media_path, media_type, video_url, demo_url, repo_url)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
-        .run(req.user.id, programId, title, caption, req.file?.filename ?? null, mediaType, demoUrl, repoUrl);
+        .run(req.user.id, programId, title, caption, req.file?.filename ?? null, mediaType, videoUrl, demoUrl, repoUrl);
       res.status(201).json({ post: getPost(Number(lastInsertRowid), req.user.id) });
     } catch (e) {
       if (req.file) fs.rm(req.file.path, { force: true }, () => {});
@@ -456,7 +469,7 @@ export function createApp({ db, uploadsDir, slack, secureCookies = false, fetchI
     const meta = post && {
       title: post.title,
       description: `${post.program ? `[${post.program.name}] ` : ''}by @${post.author.username}${post.caption ? ` — ${post.caption.slice(0, 200)}` : ''}`,
-      image: post.media_type === 'image' ? origin + post.media_url : null,
+      image: post.media_type === 'image' ? origin + post.media_url : post.thumbnail_url,
       video: post.media_type === 'video' ? origin + post.media_url : null,
     };
     res.type('html').send(renderIndex(meta));

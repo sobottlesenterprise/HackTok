@@ -213,3 +213,28 @@ test('post pages server-render Open Graph tags for Slack unfurls', async () => {
   assert.match(html, /og:title" content="&lt;b&gt;Robot&lt;\/b&gt; arm · HackTok"/);
   assert.doesNotMatch(html, /<b>Robot/);
 });
+
+test('video links: YouTube/Instagram/TikTok are embedded, other links rejected, duplicates refused', async () => {
+  const { parseVideoLink, embedSrc } = await import('../src/embeds.js');
+  assert.equal(parseVideoLink('https://youtu.be/abcDEF12345').source, 'https://www.youtube.com/shorts/abcDEF12345');
+  assert.equal(parseVideoLink('https://www.youtube.com/watch?v=abcDEF12345&t=3').id, 'abcDEF12345');
+  assert.equal(parseVideoLink('https://www.instagram.com/hackclub/reel/C1x2y3z4/').provider, 'instagram');
+  assert.equal(parseVideoLink('https://www.tiktok.com/@hackclub/video/7312345678901234567').provider, 'tiktok');
+  assert.equal(parseVideoLink('https://vimeo.com/123456'), null);
+  assert.match(embedSrc('https://www.youtube.com/shorts/abcDEF12345'), /youtube-nocookie\.com\/embed\/abcDEF12345\?autoplay=1&mute=1/);
+
+  const c = client();
+  await c.call('POST', '/api/auth/signup', { username: 'grace', password: 'password7' });
+  const post = (url) => {
+    const fd = new FormData();
+    fd.set('title', 'A short');
+    fd.set('video_url', url);
+    return c.call('POST', '/api/posts', fd);
+  };
+  let r = await post('youtube.com/shorts/abcDEF12345');
+  assert.equal(r.status, 201);
+  assert.equal(r.body.post.media_type, 'embed');
+  assert.equal(r.body.post.thumbnail_url, 'https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg');
+  assert.equal((await post('https://youtu.be/abcDEF12345')).status, 409);
+  assert.equal((await post('https://vimeo.com/123456')).status, 400);
+});

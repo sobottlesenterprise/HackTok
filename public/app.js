@@ -142,6 +142,9 @@ function showFeed({ program, first }) {
   const io = new IntersectionObserver(
     (entries) => {
       for (const en of entries) {
+        // Embedded players (YouTube/Instagram/TikTok) only exist while on screen,
+        // so a long feed doesn't load (or play) dozens of iframes at once.
+        en.target.embed?.(en.isIntersecting);
         const v = $('video', en.target);
         if (!v) continue;
         if (en.isIntersecting) v.play().catch(() => {});
@@ -210,11 +213,33 @@ function emptyFeed(program) {
   );
 }
 
+const PROVIDERS = { 'youtube.com': 'YouTube', 'instagram.com': 'Instagram', 'tiktok.com': 'TikTok' };
+const providerName = (url) => PROVIDERS[new URL(url).hostname.replace(/^www\./, '')] ?? 'source';
+
 function slide(post) {
   const stage = h('div', { class: 'stage' });
+  const section = h('section', { class: 'slide' }, stage);
   let video = null;
 
-  if (post.media_type === 'video') {
+  if (post.media_type === 'embed' && post.embed_url) {
+    const poster = h('div', { class: 'embed-poster', style: post.thumbnail_url ? { backgroundImage: `url("${post.thumbnail_url}")` } : {} },
+      h('span', {}, '▶'));
+    stage.append(poster);
+    let frame = null;
+    section.embed = (visible) => {
+      if (visible && !frame) {
+        frame = h('iframe', {
+          class: 'embed', src: post.embed_url, title: post.title, loading: 'lazy',
+          allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true,
+          referrerpolicy: 'strict-origin-when-cross-origin',
+        });
+        stage.prepend(frame);
+      } else if (!visible && frame) {
+        frame.remove();
+        frame = null;
+      }
+    };
+  } else if (post.media_type === 'video') {
     video = h('video', { src: post.media_url, loop: true, muted: true, playsInline: true, preload: 'metadata' });
     video.muted = true;
     const mute = h('button', { class: 'mute', onclick: (e) => {
@@ -264,7 +289,8 @@ function slide(post) {
       caption,
       h('div', { class: 'links' },
         post.demo_url && h('a', { class: 'demo', href: post.demo_url, target: '_blank', rel: 'noopener noreferrer' }, '▶ Try the demo'),
-        post.repo_url && h('a', { href: post.repo_url, target: '_blank', rel: 'noopener noreferrer' }, '</> Code')))
+        post.repo_url && h('a', { href: post.repo_url, target: '_blank', rel: 'noopener noreferrer' }, '</> Code'),
+        post.video_url && h('a', { href: post.video_url, target: '_blank', rel: 'noopener noreferrer' }, `↗ Watch on ${providerName(post.video_url)}`)))
   );
 
   const likeCount = h('span', {}, fmt(post.like_count));
@@ -306,7 +332,7 @@ function slide(post) {
       h('button', { 'aria-label': 'Share', onclick: () => share(post, render) },
         h('span', { class: 'ico' }, '↗'), shareCount))
   );
-  return h('section', { class: 'slide' }, stage);
+  return section;
 }
 
 async function share(post, render) {
@@ -441,6 +467,8 @@ function showNew() {
     }
   } },
     drop, fileInput,
+    h('label', {}, 'Or paste a video link', h('input', { type: 'text', inputmode: 'url', name: 'video_url', placeholder: 'YouTube Short, Instagram Reel or TikTok link' }),
+      h('small', {}, 'It gets embedded, so the views and credit stay with the original post.')),
     h('label', {}, 'Title', h('input', { type: 'text', name: 'title', required: true, maxLength: 100, placeholder: 'A synth made of potatoes' })),
     h('label', {}, 'Caption', h('textarea', { name: 'caption', maxLength: 2000, placeholder: 'What is it, how did you build it, what broke?' })),
     h('label', {}, 'Program', select, h('small', {}, 'Which Hack Club program or YSWS was this for?')),
@@ -559,6 +587,7 @@ async function showProfile(username) {
   const tile = (p) => {
     const a = h('a', { class: 'tile', href: `/p/${p.id}`, 'data-link': true });
     if (p.media_type === 'image') a.append(h('img', { src: p.media_url, alt: '', loading: 'lazy' }));
+    else if (p.thumbnail_url) a.append(h('img', { src: p.thumbnail_url, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }));
     else if (p.media_type === 'video') a.append(h('video', { src: `${p.media_url}#t=0.5`, muted: true, preload: 'metadata' }));
     else a.style.background = `linear-gradient(160deg, hsl(${(p.id * 47) % 360} 70% 35%), hsl(${(p.id * 47 + 60) % 360} 70% 18%))`;
     a.append(h('div', { class: 't' }, p.title, h('span', {}, `♥ ${fmt(p.like_count)}  💬 ${fmt(p.comment_count)}`)));

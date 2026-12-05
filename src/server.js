@@ -1,5 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
 import { openDb } from './db.js';
 import { createApp } from './app.js';
 import { slackConfig } from './slack.js';
@@ -25,5 +26,9 @@ const app = createApp({
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => {
   console.log(`HackTok running on http://localhost:${port}`);
+  // Addresses other devices on the same Wi-Fi (e.g. your phone) can use.
+  for (const addrs of Object.values(os.networkInterfaces()))
+    for (const a of addrs ?? [])
+      if (a.family === 'IPv4' && !a.internal) console.log(`  on your phone (same Wi-Fi): http://${a.address}:${port}`);
   if (!slack.enabled) console.log('Slack linking is off: set SLACK_CLIENT_ID and SLACK_CLIENT_SECRET to turn it on.');
 });
