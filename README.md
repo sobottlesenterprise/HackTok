@@ -16,7 +16,9 @@ HackTok puts every project in one feed, built for a short attention span: one pr
 - **Vertical swipe feed** with video autoplay, double-tap to like, and tap to pause. Two feeds: *For You* (engagement that decays with age, so new projects get a chance) and *New*.
 - **Links panel:** the 🔗 button on the side opens a panel with the links the poster added: the program, the project demo and the GitHub repo, plus the original post for embedded videos. Links never take over the screen.
 - **YouTube Shorts, Instagram Reels and TikToks** can be posted by pasting the link. They are embedded rather than re-uploaded, so the views and credit stay with the original creator. A player only loads while its post is on screen.
-- **Seeded with real Hack Club Shorts:** `npm run seed` imports the videos listed in `src/socials.json` as the `@hackclub_clips` account, and adds a few demo slideshow posts whose images are in `seed-assets/`. To add more, put the link in that file and run the seed again; links already imported are skipped.
+- **Real Hack Club content, no placeholders.** `npm run seed` loads `content/manifest.json` as the `@hackclub_archive` account:
+  - 10 YouTube Shorts and videos about Hack Club, Sprig and Hackpad, embedded with their real titles.
+  - 27 slideshows of real teen projects from Hack Club's MIT-licensed program repos: 12 Blot plotter-art pieces ([hackclub/blot](https://github.com/hackclub/blot)), 12 Sprig games ([hackclub/sprig](https://github.com/hackclub/sprig)) and 3 Hackpad macropads ([hackclub/hackpad](https://github.com/hackclub/hackpad)). Every post credits its creator, and its link button goes to the original.
 - **Likes, comments, shares.** Sharing uses the native share sheet or copies the link. Post links server-render Open Graph tags, so they unfurl properly when pasted into Slack.
 - **Programs** page, and a filtered feed for each program.
 - **Profiles** showing a grid of your posts, with your bio and stats.
@@ -31,7 +33,7 @@ npm install
 ```
 
 ```bash
-npm run seed    # optional: demo users + posts (log in as orpheus / hacktok123)
+npm run seed    # loads the Hack Club content in content/ (safe to re-run)
 ```
 
 ```bash
@@ -43,6 +45,11 @@ npm test
 ```
 
 Copy `.env.example` to `.env` to configure it. The settings are the port, the public URL, the data directory and the Slack credentials.
+
+### Adding more content
+
+- **Videos:** add an entry to `"videos"` in `content/manifest.json` with a YouTube, Instagram Reel or TikTok `url`, a `program`, the video's real `title`, and optional `caption`, `demo_url` and `repo_url`. Then run `npm run seed`. You can also post a video link from the app's **+** screen.
+- **Projects from program repos:** clone [hackclub/blot](https://github.com/hackclub/blot), [hackclub/sprig](https://github.com/hackclub/sprig) and [hackclub/hackpad](https://github.com/hackclub/hackpad) into one folder. Edit the lists at the top of `scripts/import-content.mjs`, then run `npm run import-content -- <that folder>` followed by `npm run seed`. The script needs ffmpeg.
 
 ### Using it on your phone
 
@@ -79,10 +86,11 @@ src/
   db.js       schema + seeded program list
   auth.js     password hashing, sessions, cookies
   slack.js    Sign in with Slack (OIDC)
-  seed.js     imports src/socials.json + demo slideshows (seed-assets/)
-  socials.json  Hack Club Shorts/Reels/TikToks to import
+  seed.js     loads content/manifest.json into the database
   embeds.js   YouTube / Instagram / TikTok link parsing and embed URLs
 public/       index.html, app.js, styles.css
+content/      manifest.json + media/ (WebP images from Hack Club program repos)
+scripts/      import-content.mjs: rebuilds content/ from clones of the program repos
 test/         API tests (node:test)
 ```
 
