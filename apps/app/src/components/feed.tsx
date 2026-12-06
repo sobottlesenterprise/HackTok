@@ -17,12 +17,22 @@ type Props = {
   sort: FeedSort;
   program?: string;
   user?: string;
+  project?: string;
   emptyText?: string;
+  /** Shown under emptyText, e.g. a button. */
+  emptyAction?: React.ReactNode;
 };
 
 /** Full-screen vertical swipe feed. Only the post on screen plays its slideshow. */
-export function Feed({ sort, program, user, emptyText = 'Nothing here yet.' }: Props) {
-  const feed = useFeed(sort, { program, user });
+export function Feed({
+  sort,
+  program,
+  user,
+  project,
+  emptyText = 'Nothing here yet.',
+  emptyAction,
+}: Props) {
+  const feed = useFeed(sort, { program, user, project });
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -53,7 +63,12 @@ export function Feed({ sort, program, user, emptyText = 'Nothing here yet.' }: P
       </View>
     );
   } else if (posts.length === 0) {
-    content = <Text style={[styles.message, styles.center]}>{emptyText}</Text>;
+    content = (
+      <View style={styles.center}>
+        <Text style={styles.message}>{emptyText}</Text>
+        {emptyAction}
+      </View>
+    );
   } else if (size.height > 0) {
     content = (
       <FlatList

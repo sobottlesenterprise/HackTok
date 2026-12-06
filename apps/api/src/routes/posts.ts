@@ -1,5 +1,5 @@
-import { comment, like, post, user } from '@hacktok/db';
-import { type FeedPage, FeedQuery, LIMITS, NewComment } from '@hacktok/shared';
+import { comment, follow, like, type PostRow, post, project, save, user } from '@hacktok/db';
+import { type FeedPage, FeedQuery, LIMITS, NewComment, type Post } from '@hacktok/shared';
 import { and, asc, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -36,15 +36,64 @@ export async function findVisiblePost(c: Ctx, id: string) {
   return row;
 }
 
-export async function likedSet(c: Ctx, postIds: string[]) {
-  const viewer = c.get('user');
-  if (!viewer || postIds.length === 0) return new Set<string>();
-  const rows = await c
-    .get('db')
-    .select({ postId: like.postId })
-    .from(like)
-    .where(and(eq(like.userId, viewer.id), inArray(like.postId, postIds)));
-  return new Set(rows.map((r) => r.postId));
+type AuthorRow = Parameters<typeof shapePost>[1];
+
+/**
+ * Shapes posts for the viewer: whether they liked or saved each one, whether they follow
+ * its author, and the title of the project it belongs to. A few small queries per page.
+ */
+export async function shapeRows(
+  c: Ctx,
+  rows: { post: PostRow; author: AuthorRow }[],
+): Promise<Post[]> {
+  if (rows.length === 0) return [];
+  const db = c.get('db');
+  const viewerId = c.get('user')?.id ?? null;
+  const postIds = rows.map((r) => r.post.id);
+  const authorIds = [...new Set(rows.map((r) => r.post.authorId))];
+  const projectIds = [
+    ...new Set(rows.map((r) => r.post.projectId).filter((id): id is string => Boolean(id))),
+  ];
+  const [liked, saved, followed, projects] = await Promise.all([
+    viewerId
+      ? db
+          .select({ id: like.postId })
+          .from(like)
+          .where(and(eq(like.userId, viewerId), inArray(like.postId, postIds)))
+      : [],
+    viewerId
+      ? db
+          .select({ id: save.postId })
+          .from(save)
+          .where(and(eq(save.userId, viewerId), inArray(save.postId, postIds)))
+      : [],
+    viewerId
+      ? db
+          .select({ id: follow.followingId })
+          .from(follow)
+          .where(and(eq(follow.followerId, viewerId), inArray(follow.followingId, authorIds)))
+      : [],
+    projectIds.length
+      ? db
+          .select({ id: project.id, title: project.title })
+          .from(project)
+          .where(inArray(project.id, projectIds))
+      : [],
+  ]);
+  const likedIds = new Set(liked.map((r) => r.id));
+  const savedIds = new Set(saved.map((r) => r.id));
+  const followedIds = new Set(followed.map((r) => r.id));
+  const projectById = new Map(projects.map((p) => [p.id, p]));
+  return rows.map((r) =>
+    shapePost(r.post, r.author, {
+      origin: origin(c),
+      viewerId,
+      likedByMe: likedIds.has(r.post.id),
+      savedByMe: savedIds.has(r.post.id),
+      followingAuthor: followedIds.has(r.post.authorId),
+      project: (r.post.projectId && projectById.get(r.post.projectId)) || null,
+    }),
+  );
 }
 
 const recountLikes = (postId: string) =>
@@ -60,6 +109,19 @@ export const posts = new Hono<AppEnv>()
     const where = [eq(post.status, 'live')];
     if (q.program) where.push(eq(post.program, q.program));
     if (q.user) where.push(eq(user.username, q.user));
+    if (q.project) where.push(eq(post.projectId, q.project));
+    if (q.sort === 'following') {
+      const viewer = requireUser(c);
+      where.push(
+        inArray(
+          post.authorId,
+          db
+            .select({ id: follow.followingId })
+            .from(follow)
+            .where(eq(follow.followerId, viewer.id)),
+        ),
+      );
+    }
 
     const base = () =>
       db
@@ -70,7 +132,22 @@ export const posts = new Hono<AppEnv>()
     let rows: Awaited<ReturnType<ReturnType<typeof base>['all']>>;
     let nextCursor: string | null = null;
 
-    if (q.sort === 'new') {
+    if (q.sort === 'saved') {
+      // Newest saves first; an offset cursor is fine for one person's bookmarks.
+      const viewer = requireUser(c);
+      const offset = decodeOffset(q.cursor);
+      rows = await base()
+        .innerJoin(save, and(eq(save.postId, post.id), eq(save.userId, viewer.id)))
+        .where(and(...where))
+        .orderBy(desc(save.createdAt), desc(post.id))
+        .limit(LIMITS.pageSize + 1)
+        .offset(offset)
+        .all();
+      if (rows.length > LIMITS.pageSize) {
+        rows = rows.slice(0, LIMITS.pageSize);
+        nextCursor = String(offset + LIMITS.pageSize);
+      }
+    } else if (q.sort === 'new' || q.sort === 'following') {
       const after = decodeNewCursor(q.cursor);
       if (after) {
         const older = or(
@@ -105,35 +182,15 @@ export const posts = new Hono<AppEnv>()
         nextCursor = String(offset + LIMITS.pageSize);
     }
 
-    const liked = await likedSet(
-      c,
-      rows.map((r) => r.post.id),
-    );
-    const viewerId = c.get('user')?.id ?? null;
-    const body: FeedPage = {
-      posts: rows.map((r) =>
-        shapePost(r.post, r.author, {
-          origin: origin(c),
-          likedByMe: liked.has(r.post.id),
-          viewerId,
-        }),
-      ),
-      nextCursor,
-    };
+    const body: FeedPage = { posts: await shapeRows(c, rows), nextCursor };
     return c.json(body);
   })
 
   // ---------- one post ----------
   .get('/posts/:id', async (c) => {
     const row = await findVisiblePost(c, c.req.param('id'));
-    const liked = await likedSet(c, [row.post.id]);
-    return c.json({
-      post: shapePost(row.post, row.author, {
-        origin: origin(c),
-        likedByMe: liked.has(row.post.id),
-        viewerId: c.get('user')?.id ?? null,
-      }),
-    });
+    const [shaped] = await shapeRows(c, [row]);
+    return c.json({ post: shaped });
   })
 
   .delete('/posts/:id', async (c) => {
@@ -185,6 +242,27 @@ export const posts = new Hono<AppEnv>()
       .where(eq(post.id, p.id))
       .get();
     return c.json({ likeCount: updated?.likeCount ?? 0, likedByMe: false });
+  })
+
+  // ---------- saves (private bookmarks) ----------
+  .post('/posts/:id/save', async (c) => {
+    const viewer = requireUser(c);
+    const { post: p } = await findVisiblePost(c, c.req.param('id'));
+    await c
+      .get('db')
+      .insert(save)
+      .values({ userId: viewer.id, postId: p.id })
+      .onConflictDoNothing();
+    return c.json({ savedByMe: true });
+  })
+
+  .delete('/posts/:id/save', async (c) => {
+    const viewer = requireUser(c);
+    await c
+      .get('db')
+      .delete(save)
+      .where(and(eq(save.userId, viewer.id), eq(save.postId, c.req.param('id'))));
+    return c.json({ savedByMe: false });
   })
 
   // ---------- shares ----------

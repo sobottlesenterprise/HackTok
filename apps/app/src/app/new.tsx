@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LIMITS, PostDetails, PROGRAMS } from '@hacktok/shared';
+import { LIMITS, PostDetails } from '@hacktok/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useState } from 'react';
 import {
@@ -17,7 +17,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { keys, useMe } from '@/lib/queries';
+import { keys, useMe, useUserProjects } from '@/lib/queries';
 import {
   type Draft,
   type LocalFile,
@@ -34,14 +34,15 @@ export default function NewPost() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const me = useMe();
+  const params = useLocalSearchParams<{ project?: string }>();
+  const projects = useUserProjects(me.data?.username);
 
   const [kind, setKind] = useState<Kind>('video');
   const [video, setVideo] = useState<{ video: LocalFile; thumb: LocalFile | null } | null>(null);
   const [slides, setSlides] = useState<LocalFile[]>([]);
   const [title, setTitle] = useState('');
   const [caption, setCaption] = useState('');
-  const [program, setProgram] = useState<string | undefined>();
-  const [credit, setCredit] = useState('');
+  const [projectId, setProjectId] = useState<string | undefined>(params.project);
   const [demoUrl, setDemoUrl] = useState('');
   const [repoUrl, setRepoUrl] = useState('');
   const [picking, setPicking] = useState(false);
@@ -74,7 +75,7 @@ export default function NewPost() {
 
   const submit = async () => {
     setError(null);
-    const parsed = PostDetails.safeParse({ title, caption, program, credit, demoUrl, repoUrl });
+    const parsed = PostDetails.safeParse({ title, caption, demoUrl, repoUrl, projectId });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Check the details');
       return;
@@ -94,6 +95,7 @@ export default function NewPost() {
       const post = await publish(draft, parsed.data, setProgress);
       qc.invalidateQueries({ queryKey: ['feed'] });
       qc.invalidateQueries({ queryKey: keys.user(me.data?.username ?? '') });
+      if (projectId) qc.invalidateQueries({ queryKey: keys.project(projectId) });
       router.replace({ pathname: '/post/[id]', params: { id: post.id } });
     } catch (e) {
       setProgress(null);
@@ -219,30 +221,50 @@ export default function NewPost() {
           />
         </Field>
 
-        <Field label="Hack Club program">
+        <Field label="Project">
+          <Text style={styles.hint}>
+            Optional. Group your posts about one thing on a project page, with its hours from
+            Hackatime.
+          </Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.chips}
           >
-            {PROGRAMS.map((p) => {
-              const selected = program === p.slug;
+            <Pressable
+              onPress={() => setProjectId(undefined)}
+              style={[styles.chip, !projectId && styles.chipSelected]}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityState={{ selected: !projectId }}
+            >
+              <Text style={styles.chipText}>None</Text>
+            </Pressable>
+            {(projects.data ?? []).map((p) => {
+              const selected = projectId === p.id;
               return (
                 <Pressable
-                  key={p.slug}
-                  onPress={() => setProgram(selected ? undefined : p.slug)}
-                  style={[
-                    styles.chip,
-                    selected && { backgroundColor: p.color, borderColor: p.color },
-                  ]}
+                  key={p.id}
+                  onPress={() => setProjectId(selected ? undefined : p.id)}
+                  style={[styles.chip, styles.projectChip, selected && styles.chipSelected]}
                   disabled={busy}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                 >
-                  <Text style={styles.chipText}>{p.name}</Text>
+                  <Ionicons name="cube" size={13} color={colors.text} />
+                  <Text style={styles.chipText}>{p.title}</Text>
                 </Pressable>
               );
             })}
+            <Pressable
+              onPress={() => router.push('/project/edit')}
+              style={[styles.chip, styles.projectChip, styles.newChip]}
+              disabled={busy}
+              accessibilityRole="button"
+            >
+              <Ionicons name="add" size={15} color={colors.text} />
+              <Text style={styles.chipText}>New project</Text>
+            </Pressable>
           </ScrollView>
         </Field>
 
@@ -268,17 +290,6 @@ export default function NewPost() {
             placeholderTextColor={colors.textMuted}
             autoCapitalize="none"
             keyboardType="url"
-            editable={!busy}
-          />
-        </Field>
-
-        <Field label="Made by someone else?">
-          <TextInput
-            style={styles.input}
-            value={credit}
-            onChangeText={setCredit}
-            placeholder="Credit them, e.g. Made by Ada"
-            placeholderTextColor={colors.textMuted}
             editable={!busy}
           />
         </Field>
@@ -459,6 +470,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   chipText: { color: colors.text, fontWeight: '600', fontSize: 13 },
+  chipSelected: { backgroundColor: colors.red, borderColor: colors.red },
+  projectChip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  newChip: { borderStyle: 'dashed' },
+  hint: { color: colors.textMuted, fontSize: 12, lineHeight: 16 },
   error: { color: colors.red, textAlign: 'center' },
   footer: {
     position: 'absolute',

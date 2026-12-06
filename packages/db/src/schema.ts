@@ -28,6 +28,10 @@ export const user = sqliteTable('user', {
   role: text('role', { enum: ['user', 'admin'] })
     .notNull()
     .default('user'),
+  /** Up to LIMITS.profileLinks links shown on the profile (site, GitHub, ...). */
+  links: text('links', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  /** Hides the "Slack" button on the profile. */
+  hideSlack: integer('hide_slack', { mode: 'boolean' }).notNull().default(false),
   ...timestamps,
 });
 
@@ -82,6 +86,31 @@ export const verification = sqliteTable(
 
 // ---------- HackTok ----------
 
+/** A thing someone is building. Posts can optionally be attached to one. */
+export const project = sqliteTable(
+  'project',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    program: text('program'),
+    demoUrl: text('demo_url'),
+    repoUrl: text('repo_url'),
+    /** Project name in the owner's Hackatime, to show hours spent. */
+    hackatimeProject: text('hackatime_project'),
+    /** Last hours fetched from Hackatime (cached), or null when unknown. */
+    hackatimeSeconds: integer('hackatime_seconds'),
+    /** 'ok', 'private' (owner's stats are not public) or 'missing' (no such project). */
+    hackatimeStatus: text('hackatime_status'),
+    hackatimeCheckedAt: integer('hackatime_checked_at', { mode: 'timestamp_ms' }),
+    ...timestamps,
+  },
+  (t) => [index('project_owner_idx').on(t.ownerId, t.createdAt)],
+);
+
 export const post = sqliteTable(
   'post',
   {
@@ -94,6 +123,8 @@ export const post = sqliteTable(
     status: text('status', { enum: ['pending', 'live', 'hidden'] })
       .notNull()
       .default('pending'),
+    /** Optional: the project this post is about. */
+    projectId: text('project_id').references(() => project.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
     caption: text('caption').notNull().default(''),
     program: text('program'),
@@ -115,6 +146,42 @@ export const post = sqliteTable(
     index('post_feed_idx').on(t.status, t.createdAt),
     index('post_author_idx').on(t.authorId, t.createdAt),
     index('post_program_idx').on(t.program, t.status, t.createdAt),
+    index('post_project_idx').on(t.projectId, t.status, t.createdAt),
+  ],
+);
+
+export const follow = sqliteTable(
+  'follow',
+  {
+    followerId: text('follower_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    followingId: text('following_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followingId] }),
+    index('follow_following_idx').on(t.followingId),
+  ],
+);
+
+/** Posts a user bookmarked. Private to them. */
+export const save = sqliteTable(
+  'save',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    postId: text('post_id')
+      .notNull()
+      .references(() => post.id, { onDelete: 'cascade' }),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.postId] }),
+    index('save_user_idx').on(t.userId, t.createdAt),
   ],
 );
 
@@ -168,4 +235,5 @@ export type UploadSpec = { key: string; type: string; size: number };
 
 export type User = typeof user.$inferSelect;
 export type PostRow = typeof post.$inferSelect;
+export type ProjectRow = typeof project.$inferSelect;
 export type CommentRow = typeof comment.$inferSelect;

@@ -19,6 +19,30 @@ const ARCHIVE = {
   bio: "Projects from Hack Club's open-source program galleries (Sprig, Blot, Hackpad). Each post credits the teen who made it and links to the source.",
 };
 
+const GALLERIES = [
+  {
+    program: 'sprig',
+    title: 'Sprig games',
+    description: 'Tiny tile-based games made by teens for Sprig, the Hack Club handheld console.',
+    demoUrl: 'https://sprig.hackclub.com',
+    repoUrl: 'https://github.com/hackclub/sprig',
+  },
+  {
+    program: 'blot',
+    title: 'Blot art',
+    description: 'Generative art written in code and drawn by Blot, the Hack Club pen plotter.',
+    demoUrl: 'https://blot.hackclub.com',
+    repoUrl: 'https://github.com/hackclub/blot',
+  },
+  {
+    program: 'hackpad',
+    title: 'Hackpad builds',
+    description: 'Custom macropads designed by teens, from PCB to case.',
+    demoUrl: 'https://hackpad.hackclub.com',
+    repoUrl: 'https://github.com/hackclub/hackpad',
+  },
+];
+
 const slug = (s) =>
   s
     .toLowerCase()
@@ -80,6 +104,22 @@ try {
       .run();
     added++;
   }
+  // One demo project per program gallery, so project pages have something to show.
+  for (const g of GALLERIES) {
+    const id = `seed-project-${g.program}`;
+    await env.DB.prepare(
+      `INSERT INTO project (id, owner_id, title, description, program, demo_url, repo_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
+    )
+      .bind(id, ARCHIVE.id, g.title, g.description, g.program, g.demoUrl, g.repoUrl)
+      .run();
+    await env.DB.prepare(
+      'UPDATE post SET project_id = ? WHERE author_id = ? AND program = ? AND project_id IS NULL',
+    )
+      .bind(id, ARCHIVE.id, g.program)
+      .run();
+  }
+
   console.log(
     `Seeded ${added} new slideshow post(s) (${slideshows.length} in content/manifest.json) as @${ARCHIVE.username}.`,
   );

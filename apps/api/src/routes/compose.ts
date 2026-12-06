@@ -1,4 +1,4 @@
-import { post, type UploadSpec } from '@hacktok/db';
+import { post, project, type UploadSpec } from '@hacktok/db';
 import {
   type CreatedPost,
   IMAGE_TYPES,
@@ -12,8 +12,7 @@ import { and, count, eq, gt } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { type AppEnv, type Ctx, notFound, requireUser, signedIn, validate } from '../context';
-import { shapePost } from '../serialize';
-import { findVisiblePost, origin } from './posts';
+import { findVisiblePost, origin, shapeRows } from './posts';
 
 const DAY_MS = 86_400_000;
 
@@ -39,6 +38,18 @@ export const compose = new Hono<AppEnv>()
       throw new HTTPException(429, {
         message: `You can post ${LIMITS.postsPerDay} times a day. Try again tomorrow.`,
       });
+    }
+
+    // A post can only be attached to one of the poster's own projects.
+    let program: string | null = input.program ?? null;
+    if (input.projectId) {
+      const owned = await db
+        .select({ ownerId: project.ownerId, program: project.program })
+        .from(project)
+        .where(eq(project.id, input.projectId))
+        .get();
+      if (!owned || owned.ownerId !== viewer.id) throw notFound('Project');
+      program ??= owned.program;
     }
 
     const id = crypto.randomUUID();
@@ -67,7 +78,8 @@ export const compose = new Hono<AppEnv>()
       status: 'pending',
       title: input.title,
       caption: input.caption ?? '',
-      program: input.program ?? null,
+      program,
+      projectId: input.projectId ?? null,
       credit: input.credit ?? null,
       demoUrl: input.demoUrl ?? null,
       repoUrl: input.repoUrl ?? null,
@@ -143,13 +155,8 @@ export const compose = new Hono<AppEnv>()
       .returning()
       .get();
     if (!published) throw new HTTPException(409, { message: 'This post is already published' });
-    return c.json({
-      post: shapePost(published, row.author, {
-        origin: origin(c),
-        likedByMe: false,
-        viewerId: viewer.id,
-      }),
-    });
+    const [shaped] = await shapeRows(c, [{ post: published, author: row.author }]);
+    return c.json({ post: shaped });
   });
 
 /** The upload slot named in the URL, on a pending post the viewer wrote. */

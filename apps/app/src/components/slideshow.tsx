@@ -1,62 +1,41 @@
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
-import {
-  FlatList,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { clip } from '@/theme';
 
-const ADVANCE_MS = 3500;
+type Props = {
+  slides: string[];
+  width: number;
+  height: number;
+  index: number;
+  /** Horizontal position of the strip of images; the post card moves it as you swipe. */
+  offset: Animated.Value;
+};
 
-type Props = { slides: string[]; width: number; height: number; active: boolean };
-
-/** Sideways-swiping images that advance on their own while the post is on screen. */
-export function Slideshow({ slides, width, height, active }: Props) {
-  const list = useRef<FlatList<string>>(null);
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  useEffect(() => {
-    if (!active || paused || slides.length < 2) return;
-    const timer = setTimeout(() => {
-      const next = (index + 1) % slides.length;
-      list.current?.scrollToOffset({ offset: next * width, animated: true });
-      setIndex(next);
-    }, ADVANCE_MS);
-    return () => clearTimeout(timer);
-  }, [active, paused, index, slides.length, width]);
-
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const i = Math.round(e.nativeEvent.contentOffset.x / width);
-    if (i !== index && i >= 0 && i < slides.length) setIndex(i);
-  };
-
+/** A row of full-screen images. The post card decides which one shows and handles swipes. */
+export function Slideshow({ slides, width, height, index, offset }: Props) {
   return (
-    <View style={{ width, height }}>
-      <FlatList
-        ref={list}
-        data={slides}
-        keyExtractor={(uri, i) => `${i}-${uri}`}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScroll={onScroll}
-        scrollEventThrottle={32}
-        onScrollBeginDrag={() => setPaused(true)}
-        onScrollEndDrag={() => setPaused(false)}
-        getItemLayout={(_d, i) => ({ length: width, offset: width * i, index: i })}
-        renderItem={({ item }) => (
+    <View style={[{ width, height }, clip]}>
+      <Animated.View
+        style={{
+          flexDirection: 'row',
+          width: width * slides.length,
+          height,
+          transform: [{ translateX: offset }],
+        }}
+      >
+        {slides.map((uri, i) => (
           <Image
-            source={{ uri: item }}
+            // biome-ignore lint/suspicious/noArrayIndexKey: the same image can appear twice.
+            key={`${i}-${uri}`}
+            source={{ uri }}
             style={{ width, height }}
             contentFit="contain"
             transition={150}
             accessibilityIgnoresInvertColors
+            accessibilityLabel={`Image ${i + 1} of ${slides.length}`}
           />
-        )}
-      />
+        ))}
+      </Animated.View>
       {slides.length > 1 && (
         <View style={styles.dots} pointerEvents="none">
           {slides.map((uri, i) => (
