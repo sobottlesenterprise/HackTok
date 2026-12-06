@@ -17,6 +17,7 @@
     "@expo/ui": "~58.1.0",
     "@expo/vector-icons": "^15.1.1",
     "@hacktok/shared": "workspace:*",
+    "@sentry/react-native": "~8.28.1",
     "@tanstack/react-query": "^5.108.4",
     "better-auth": "^1.7.29",
     "expo": "~58.1.1",

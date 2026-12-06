@@ -4,3 +4,5 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+  # Downloads Sentry's CLI binary, only needed to upload source maps (off: SENTRY_DISABLE_AUTO_UPLOAD).
+  "@sentry/cli": false

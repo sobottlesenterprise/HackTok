@@ -1,4 +1,5 @@
 import * as schema from '@hacktok/db';
+import * as Sentry from '@sentry/cloudflare';
 import { drizzle } from 'drizzle-orm/d1';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -55,5 +56,7 @@ app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((err, c) => {
   if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
   console.error(err);
+  // Handled here, so Sentry wouldn't see it otherwise. Does nothing when Sentry is off.
+  Sentry.captureException(err);
   return c.json({ error: 'Something went wrong' }, 500);
 });

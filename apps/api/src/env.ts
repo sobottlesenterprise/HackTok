@@ -8,4 +8,8 @@ export interface Env {
   HACKCLUB_CLIENT_SECRET: string;
   /** Comma-separated web origins allowed to call the API with cookies. */
   APP_ORIGINS: string;
+  /** Optional: Sentry project address for crash reports. Unset = no reporting. */
+  SENTRY_DSN?: string;
+  /** "staging" or "production", shown on Sentry reports. */
+  SENTRY_ENVIRONMENT?: string;
 }

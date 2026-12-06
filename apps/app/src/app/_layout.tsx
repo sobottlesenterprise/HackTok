@@ -3,6 +3,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { wrapRoot } from '@/lib/sentry';
 import { colors } from '@/theme';
 
 const queryClient = new QueryClient({
@@ -14,7 +15,9 @@ const theme = {
   colors: { ...DarkTheme.colors, background: colors.bg, primary: colors.red },
 };
 
-export default function RootLayout() {
+export default wrapRoot(RootLayout);
+
+function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <QueryClientProvider client={queryClient}>
