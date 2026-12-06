@@ -16,8 +16,8 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://hacktok-staging.REPLACE_ME.workers.dev",
-        "EXPO_PUBLIC_WEB_URL": "https://hacktok-staging.REPLACE_ME.workers.dev",
+        "EXPO_PUBLIC_API_URL": "https://hacktok-staging.dubbyy.workers.dev",
+        "EXPO_PUBLIC_WEB_URL": "https://hacktok-staging.dubbyy.workers.dev",
         "EXPO_PUBLIC_ENVIRONMENT": "staging"
       }
     },

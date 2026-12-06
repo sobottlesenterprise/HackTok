@@ -38,8 +38,13 @@ jobs:
             echo "ok=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if grep -q REPLACE_ME apps/api/wrangler.jsonc; then
-            echo "::error::apps/api/wrangler.jsonc still has REPLACE_ME values. Fill in the database IDs and URLs first."
+          if ! awk -v target="$TARGET" '
+            index($0, "\"" target "\": {") { in_target = 1 }
+            in_target && /REPLACE_ME/ { found = 1 }
+            in_target && /^    },/ { in_target = 0 }
+            END { exit !found }
+          ' apps/api/wrangler.jsonc; then
+            echo "::error::apps/api/wrangler.jsonc still has REPLACE_ME values for $TARGET. Fill in that environment's database ID and URLs first."
             exit 1
           fi
           echo "ok=true" >> "$GITHUB_OUTPUT"
