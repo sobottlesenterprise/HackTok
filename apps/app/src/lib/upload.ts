@@ -18,6 +18,7 @@ import { videoThumbnail } from './thumbnail';
 export type LocalFile = { uri: string; blob: Blob; type: string; size: number };
 
 const MB = 1024 * 1024;
+const VIDEO_UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
 
 async function readFile(uri: string, fallbackType?: string | null): Promise<LocalFile> {
   const blob = await (await fetch(uri)).blob();
@@ -78,6 +79,7 @@ async function putFile(slot: UploadSlot, file: LocalFile, onBytes: (sent: number
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', slot.url);
+    xhr.timeout = VIDEO_UPLOAD_TIMEOUT_MS;
     xhr.setRequestHeader('content-type', slot.type);
     if (cookie) xhr.setRequestHeader('cookie', cookie);
     xhr.withCredentials = Platform.OS === 'web';
@@ -91,6 +93,9 @@ async function putFile(slot: UploadSlot, file: LocalFile, onBytes: (sent: number
       reject(new ApiError(message, xhr.status));
     };
     xhr.onerror = () => reject(new ApiError('Upload failed. Check your connection.', 0));
+    xhr.ontimeout = () =>
+      reject(new ApiError('Upload timed out. Check your connection and try again.', 0));
+    xhr.onabort = () => reject(new ApiError('Upload was canceled. Try again.', 0));
     xhr.send(file.blob);
   });
 }

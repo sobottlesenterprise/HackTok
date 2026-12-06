@@ -13,6 +13,7 @@ export class ApiError extends Error {
 }
 
 type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; json?: unknown };
+const API_TIMEOUT_MS = 30_000;
 
 /** Calls the HackTok API. Throws ApiError with the server's message on failure. */
 export async function api<T>(path: string, { method = 'GET', json }: Options = {}): Promise<T> {
@@ -21,19 +22,33 @@ export async function api<T>(path: string, { method = 'GET', json }: Options = {
   if (cookie) headers.cookie = cookie;
   if (json !== undefined) headers['content-type'] = 'application/json';
 
-  let res: Response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    const res = await fetch(`${API_URL}${path}`, {
       method,
       headers,
       body: json === undefined ? undefined : JSON.stringify(json),
       credentials: Platform.OS === 'web' ? 'include' : 'omit',
+      signal: controller.signal,
     });
-  } catch {
+    if (res.status === 204) return undefined as T;
+    let body: (T & Partial<ApiErrorBody>) | null;
+    try {
+      body = (await res.json()) as T & Partial<ApiErrorBody>;
+    } catch (e) {
+      if (controller.signal.aborted) throw e;
+      body = null;
+    }
+    if (!res.ok) throw new ApiError(body?.error ?? `Request failed (${res.status})`, res.status);
+    return body as T;
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    if (controller.signal.aborted) {
+      throw new ApiError('The server took too long to respond. Please try again.', 0);
+    }
     throw new ApiError("Can't reach HackTok. Check your connection.", 0);
+  } finally {
+    clearTimeout(timeout);
   }
-  if (res.status === 204) return undefined as T;
-  const body = (await res.json().catch(() => null)) as (T & Partial<ApiErrorBody>) | null;
-  if (!res.ok) throw new ApiError(body?.error ?? `Request failed (${res.status})`, res.status);
-  return body as T;
 }
