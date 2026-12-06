@@ -1,0 +1,576 @@
+{
+  "videos": [
+    {
+      "url": "https://www.youtube.com/shorts/j0Z0w2N0nTU",
+      "program": "hack-club",
+      "title": "Join Hack Club at hackclub.com",
+      "demo_url": "https://hackclub.com"
+    },
+    {
+      "url": "https://www.youtube.com/shorts/62yYWG-GCbI",
+      "program": "hack-club",
+      "title": "Learn more at hackclub.com",
+      "demo_url": "https://hackclub.com"
+    },
+    {
+      "url": "https://www.youtube.com/shorts/bp4afu6IPe4",
+      "program": "hack-club",
+      "title": "Learn more at hackclub.com",
+      "demo_url": "https://hackclub.com"
+    },
+    {
+      "url": "https://www.youtube.com/shorts/PO37IHiY5_c",
+      "program": "hack-club",
+      "title": "CES: Hack Club Prototype Hackathon winners"
+    },
+    {
+      "url": "https://www.youtube.com/shorts/hPvKxRbWDhI",
+      "program": "sprig",
+      "title": "Building a Sprig",
+      "demo_url": "https://sprig.hackclub.com",
+      "repo_url": "https://github.com/hackclub/sprig"
+    },
+    {
+      "url": "https://www.youtube.com/shorts/I5huOkYhIis",
+      "program": "sprig",
+      "title": "How to get started with Sprig!",
+      "demo_url": "https://sprig.hackclub.com",
+      "repo_url": "https://github.com/hackclub/sprig"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=jIJUGUvGh1I",
+      "program": "sprig",
+      "title": "blackjack on da sprig",
+      "demo_url": "https://sprig.hackclub.com/gallery"
+    },
+    {
+      "url": "https://www.youtube.com/shorts/wMOm4aJvPLg",
+      "program": "hackpad",
+      "title": "HackPad - Day 1 & 2",
+      "repo_url": "https://github.com/hackclub/hackpad"
+    },
+    {
+      "url": "https://www.youtube.com/shorts/mIV26ZJJ2v4",
+      "program": "hackpad",
+      "title": "HackPad - Day 5",
+      "repo_url": "https://github.com/hackclub/hackpad"
+    },
+    {
+      "url": "https://www.youtube.com/shorts/DLHahPKF0VY",
+      "program": "hackpad",
+      "title": "Custom Tetris Keyboard Demo!",
+      "caption": "Quick demo of the Tetris Keyboard I made for Hack Club's Hackpad program in October 2024",
+      "repo_url": "https://github.com/hackclub/hackpad"
+    }
+  ],
+  "slideshows": [
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "L-System Fractals",
+      "author": "Reva",
+      "caption": "",
+      "images": [
+        "media/blot/l-system-reva-1.webp",
+        "media/blot/l-system-reva-2.webp",
+        "media/blot/l-system-reva-3.webp",
+        "media/blot/l-system-reva-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/L-system-reva",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/L-system-reva",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "Fractures",
+      "author": "MaxWofford",
+      "caption": "",
+      "images": [
+        "media/blot/fractures-msw-1.webp",
+        "media/blot/fractures-msw-2.webp",
+        "media/blot/fractures-msw-3.webp",
+        "media/blot/fractures-msw-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/fractures-msw",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/fractures-msw",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "Chaos Game",
+      "author": "Hugh Wilks",
+      "caption": "",
+      "images": [
+        "media/blot/chaosgame-hughwilks-1.webp",
+        "media/blot/chaosgame-hughwilks-2.webp",
+        "media/blot/chaosgame-hughwilks-3.webp",
+        "media/blot/chaosgame-hughwilks-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/chaosGame-hughWilks",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/chaosGame-hughWilks",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "Sunflower",
+      "author": "Ofir",
+      "caption": "",
+      "images": [
+        "media/blot/sunflower-ofir-1.webp",
+        "media/blot/sunflower-ofir-2.webp",
+        "media/blot/sunflower-ofir-3.webp",
+        "media/blot/sunflower-ofir-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/Sunflower-Ofir",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/Sunflower-Ofir",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "Leafless Tree",
+      "author": "Karolina Wisniewski",
+      "caption": "",
+      "images": [
+        "media/blot/leaflesstree-karolinawisniewski-1.webp",
+        "media/blot/leaflesstree-karolinawisniewski-2.webp",
+        "media/blot/leaflesstree-karolinawisniewski-3.webp",
+        "media/blot/leaflesstree-karolinawisniewski-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/LeaflessTree-KarolinaWisniewski",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/LeaflessTree-KarolinaWisniewski",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "Inverted Scifi Cityscape",
+      "author": "Robert",
+      "caption": "",
+      "images": [
+        "media/blot/scificityscape-robert-1.webp",
+        "media/blot/scificityscape-robert-2.webp",
+        "media/blot/scificityscape-robert-3.webp",
+        "media/blot/scificityscape-robert-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/ScifiCityscape-Robert",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/ScifiCityscape-Robert",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "Tidal Flats",
+      "author": "Leo McElroy",
+      "caption": "",
+      "images": [
+        "media/blot/tidal-flats-leo-mcelroy-1.webp",
+        "media/blot/tidal-flats-leo-mcelroy-2.webp",
+        "media/blot/tidal-flats-leo-mcelroy-3.webp",
+        "media/blot/tidal-flats-leo-mcelroy-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/tidal-flats-leo-mcelroy",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/tidal-flats-leo-mcelroy",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "Koch's Eye",
+      "author": "Adwaya Gupta",
+      "caption": "",
+      "images": [
+        "media/blot/kochseye-adwayagupta-1.webp",
+        "media/blot/kochseye-adwayagupta-2.webp",
+        "media/blot/kochseye-adwayagupta-3.webp",
+        "media/blot/kochseye-adwayagupta-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/KochsEye-AdwayaGupta",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/KochsEye-AdwayaGupta",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "Maze Generator",
+      "author": "Xavier Choe",
+      "caption": "",
+      "images": [
+        "media/blot/mazegenerator-xavier-1.webp",
+        "media/blot/mazegenerator-xavier-2.webp",
+        "media/blot/mazegenerator-xavier-3.webp",
+        "media/blot/mazegenerator-xavier-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/mazeGenerator-Xavier",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/mazeGenerator-Xavier",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "3D Raycasting",
+      "author": "Jaiden Grimminck",
+      "caption": "",
+      "images": [
+        "media/blot/3d-raycasting-jaiden-1.webp",
+        "media/blot/3d-raycasting-jaiden-2.webp",
+        "media/blot/3d-raycasting-jaiden-3.webp",
+        "media/blot/3d-raycasting-jaiden-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/3D-Raycasting-Jaiden",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/3D-Raycasting-Jaiden",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "Echoes of Light",
+      "author": "Jackson Hickey",
+      "caption": "",
+      "images": [
+        "media/blot/echoesoflight-jacksonhickey-1.webp",
+        "media/blot/echoesoflight-jacksonhickey-2.webp",
+        "media/blot/echoesoflight-jacksonhickey-3.webp",
+        "media/blot/echoesoflight-jacksonhickey-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/echoesOfLight-jacksonHickey",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/echoesOfLight-jacksonHickey",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "blot",
+      "title": "Procedural Fingerprint",
+      "author": "jer",
+      "caption": "",
+      "images": [
+        "media/blot/procedural-fingerprint-jeremy-1.webp",
+        "media/blot/procedural-fingerprint-jeremy-2.webp",
+        "media/blot/procedural-fingerprint-jeremy-3.webp",
+        "media/blot/procedural-fingerprint-jeremy-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/blot/tree/main/art/procedural-fingerprint-jeremy",
+      "source": {
+        "name": "hackclub/blot",
+        "url": "https://github.com/hackclub/blot/tree/main/art/procedural-fingerprint-jeremy",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "Stealth 100",
+      "author": "unowen",
+      "caption": "Use your stealth skills to retrieve the Gem succesfully withut being seen by the guard birds",
+      "images": [
+        "media/sprig/stealth-100.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/stealth-100",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/stealth-100.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/stealth-100.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "Red Cube",
+      "author": "AxelMontlahuc",
+      "caption": "A platformer game where you're a red cube trying to reach the end!",
+      "images": [
+        "media/sprig/red-cube.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/Red-Cube",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/Red-Cube.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/Red-Cube.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "Alien Blast",
+      "author": "Aloys",
+      "caption": "A simple space shooter where you kill aliens before they reach you",
+      "images": [
+        "media/sprig/alienblast.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/AlienBlast",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/AlienBlast.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/AlienBlast.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "Darkening Descent",
+      "author": "noxi",
+      "caption": "Darkening Descent is a role-playing adventure game where players explore a series of randomly generated dungeons. As players descend through different stages, they encounter enemies, solve puzzles, collect items, and face bosses. The game progresses from the Surface, through the Caverns, to the Hollows, each offering unique challenges and secrets.",
+      "images": [
+        "media/sprig/darkening-descent.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/Darkening_Descent",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/Darkening_Descent.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/Darkening_Descent.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "Dragon-Rush",
+      "author": "Xhaiden, Aaron, and Brenden",
+      "caption": "Dragon-Rush is a Sokoban-like puzzle game where the player controls a cute dragon tasked with pushing a flower to a green spot on the grid. The game involves avoiding red obstacles, moving crates, collecting keys to unlock doors, and using portals for complex maneuvers. With progressively harder levels, players must strategically navigate the challenges to succeed.",
+      "images": [
+        "media/sprig/dragon-rush.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/Dragon-Rush",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/Dragon-Rush.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/Dragon-Rush.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "Hole in Wall",
+      "author": "udu3324",
+      "caption": "Avoid the walls that come scrolling at you to stay on your island and reach the end of the level. Beat all 3 levels to win!",
+      "images": [
+        "media/sprig/hole-in-wall.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/Hole-in-Wall",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/Hole-in-Wall.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/Hole-in-Wall.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "Compact Automation",
+      "author": "Simon",
+      "caption": "A game about automating things in a small face.",
+      "images": [
+        "media/sprig/compactautomation.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/CompactAutomation",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/CompactAutomation.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/CompactAutomation.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "Generative Maze",
+      "author": "Zeyu Yao",
+      "caption": "Generative Maze is a puzzle game created by Zeyu Yao where players navigate through mazes that become increasingly complex with each level. The goal is to guide the player character to the exit of each maze before the 30-second timer runs out.",
+      "images": [
+        "media/sprig/generative-maze.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/generative_maze",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/generative_maze.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/generative_maze.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "Sprig Machine",
+      "author": "Leonard",
+      "caption": "Sprig Machine is a sandbox-style puzzle game where players manipulate various types of cells to solve levels. The game includes elements like Movers, Generators, Rotators, Push cells, and Enemies, each with specific behaviors and interactions. Inspired by Cell Machine Mystic Mod, the objective is to strategically combine these elements to overcome obstacles and progress through the game.",
+      "images": [
+        "media/sprig/sprig-machine.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/sprig_machine",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/sprig_machine.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/sprig_machine.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "Julia Set",
+      "author": "Nathan",
+      "caption": "An interactive Julia Set explorer where you can visualize and explore different complex number patterns. Use WASD keys to navigate through the fractal patterns and discover the beautiful mathematical structures hidden within the complex plane.",
+      "images": [
+        "media/sprig/julia.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/julia",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/julia.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/julia.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "echolocation",
+      "author": "Leonard",
+      "caption": "\"echolocation\" is a challenging puzzle game where players navigate a maze using sound cues. By listening to distinct sounds, such as a triangle indicating a wall and a sine wave signaling the goal, players must deduce their surroundings and find their way to the goal.",
+      "images": [
+        "media/sprig/echolocation.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/echolocation",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/echolocation.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/echolocation.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "sprig",
+      "title": "IT COULD BE",
+      "author": "TromboneBoi9",
+      "caption": "An artistic game inspired by Philip Glass's opera \"Einstein on the Beach\". Features unique music arrangements and explores themes of politics, philosophy, and autism through analog horror aesthetics.",
+      "images": [
+        "media/sprig/it-could-be.webp"
+      ],
+      "demo_url": "https://sprig.hackclub.com/gallery/IT_COULD_BE",
+      "repo_url": "https://github.com/hackclub/sprig/blob/main/games/IT_COULD_BE.js",
+      "source": {
+        "name": "hackclub/sprig",
+        "url": "https://github.com/hackclub/sprig/blob/main/games/IT_COULD_BE.js",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "hackpad",
+      "title": "Orpheuspad",
+      "author": "Hack Club",
+      "caption": "Orpheuspad is a 4 key macropad with a rotary encoder, an OLED Display. It also has 2 WS2812B Leds, and uses QMK firmware",
+      "images": [
+        "media/hackpad/orpheuspad-1.webp",
+        "media/hackpad/orpheuspad-2.webp",
+        "media/hackpad/orpheuspad-3.webp",
+        "media/hackpad/orpheuspad-4.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/hackpad/tree/main/website/src/pages/submissions/Orpheuspad",
+      "source": {
+        "name": "hackclub/hackpad",
+        "url": "https://github.com/hackclub/hackpad/tree/main/website/src/pages/submissions/Orpheuspad",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "hackpad",
+      "title": "Cyao's mega macropad",
+      "author": "Cyao",
+      "caption": "Hello! This is my submission for hackpad! This was made for Hackpad v1.",
+      "images": [
+        "media/hackpad/cyaopad-1.webp",
+        "media/hackpad/cyaopad-2.webp",
+        "media/hackpad/cyaopad-3.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/hackpad/tree/main/website/src/pages/submissions/Cyaopad",
+      "source": {
+        "name": "hackclub/hackpad",
+        "url": "https://github.com/hackclub/hackpad/tree/main/website/src/pages/submissions/Cyaopad",
+        "license": "MIT"
+      }
+    },
+    {
+      "type": "slideshow",
+      "program": "hackpad",
+      "title": "Wang01",
+      "author": null,
+      "caption": "The Wang01 is a 16 key macropad with rotary encoder.",
+      "images": [
+        "media/hackpad/wang01-1.webp",
+        "media/hackpad/wang01-2.webp",
+        "media/hackpad/wang01-3.webp"
+      ],
+      "repo_url": "https://github.com/hackclub/hackpad/tree/main/website/src/pages/submissions/Wang01",
+      "source": {
+        "name": "hackclub/hackpad",
+        "url": "https://github.com/hackclub/hackpad/tree/main/website/src/pages/submissions/Wang01",
+        "license": "MIT"
+      }
+    }
+  ],
+  "posts": [
+    {
+      "program": "arcade",
+      "title": "Undead Outbreak: Zombie Shooter 2D",
+      "author": "Slayer Arman",
+      "caption": "Fight through relentless waves of the undead, scavenge supplies, and prove your worth at the ancient statue to escape the outbreak. Made with Godot.",
+      "images": [
+        "media/posts/undead-outbreak-1.webp",
+        "media/posts/undead-outbreak-2.webp",
+        "media/posts/undead-outbreak-3.webp",
+        "media/posts/undead-outbreak-4.webp",
+        "media/posts/undead-outbreak-5.webp",
+        "media/posts/undead-outbreak-6.webp"
+      ],
+      "demo_url": "https://slayerarman.itch.io/undead-outbreak",
+      "source": {
+        "name": "itch.io",
+        "url": "https://slayerarman.itch.io/undead-outbreak"
+      }
+    }
+  ]
+}

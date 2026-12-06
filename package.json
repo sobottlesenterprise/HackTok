@@ -1,20 +1,25 @@
 {
   "name": "hacktok",
-  "version": "0.1.0",
-  "description": "TikTok for Hack Club projects: post what you shipped, find what got lost.",
   "private": true,
-  "type": "module",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22"
   },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning src/server.js",
-    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
-    "seed": "node --disable-warning=ExperimentalWarning src/seed.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "dev": "turbo run dev",
+    "dev:api": "pnpm --filter @hacktok/api dev",
+    "dev:app": "pnpm --filter @hacktok/app dev",
+    "db:generate": "pnpm --filter @hacktok/db generate",
+    "db:migrate": "pnpm --filter @hacktok/api db:migrate",
+    "seed": "pnpm --filter @hacktok/api seed",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write ."
   },
-  "dependencies": {
-    "express": "^5.3.0",
-    "multer": "^2.5.0"
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "turbo": "^2.11.13",
+    "typescript": "~5.9.3"
   }
 }
