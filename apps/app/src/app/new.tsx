@@ -17,6 +17,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebVideoRecorder } from '@/components/web-video-recorder';
 import { HOME } from '@/lib/home';
 import { keys, useMe, useUserProjects } from '@/lib/queries';
 import {
@@ -40,6 +41,7 @@ export default function NewPost() {
 
   const [kind, setKind] = useState<Kind>('video');
   const [video, setVideo] = useState<{ video: LocalFile; thumb: LocalFile | null } | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [slides, setSlides] = useState<LocalFile[]>([]);
   const [title, setTitle] = useState('');
   const [caption, setCaption] = useState('');
@@ -131,7 +133,10 @@ export default function NewPost() {
             <Pressable
               key={k}
               style={[styles.segmentItem, kind === k && styles.segmentActive]}
-              onPress={() => setKind(k)}
+              onPress={() => {
+                setCameraOpen(false);
+                setKind(k);
+              }}
               disabled={busy}
               accessibilityRole="tab"
               accessibilityState={{ selected: kind === k }}
@@ -147,21 +152,51 @@ export default function NewPost() {
         </View>
 
         {kind === 'video' ? (
-          video ? (
+          cameraOpen ? (
+            <WebVideoRecorder
+              onUse={(recorded) => {
+                setVideo({ video: recorded, thumb: null });
+                setCameraOpen(false);
+              }}
+              onCancel={() => setCameraOpen(false)}
+            />
+          ) : video ? (
             <View style={styles.videoBox}>
               <VideoPreview uri={video.video.uri} />
-              <Pressable style={styles.replace} onPress={pick} disabled={busy || picking}>
-                <Text style={styles.replaceText}>Change video</Text>
-              </Pressable>
+              <View style={styles.videoActions}>
+                <Pressable style={styles.replace} onPress={pick} disabled={busy || picking}>
+                  <Text style={styles.replaceText}>Choose a different video</Text>
+                </Pressable>
+                {Platform.OS === 'web' && (
+                  <Pressable
+                    style={styles.replace}
+                    onPress={() => setCameraOpen(true)}
+                    disabled={busy}
+                  >
+                    <Text style={styles.replaceText}>Record again</Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
           ) : (
-            <PickButton
-              icon="videocam-outline"
-              label="Choose a video"
-              hint={`Up to ${LIMITS.videoSeconds / 60} minutes and ${LIMITS.videoBytes / 1024 / 1024} MB. Vertical looks best.`}
-              onPress={pick}
-              busy={picking}
-            />
+            <View style={styles.videoChoices}>
+              {Platform.OS === 'web' && (
+                <PickButton
+                  icon="videocam"
+                  label="Record a video"
+                  hint="Record with your camera, then preview it before posting."
+                  onPress={() => setCameraOpen(true)}
+                  busy={false}
+                />
+              )}
+              <PickButton
+                icon="videocam-outline"
+                label="Choose a video"
+                hint={`Up to ${LIMITS.videoSeconds / 60} minutes and ${LIMITS.videoBytes / 1024 / 1024} MB. Vertical looks best.`}
+                onPress={pick}
+                busy={picking}
+              />
+            </View>
           )
         ) : (
           <>
@@ -309,11 +344,11 @@ export default function NewPost() {
         <Pressable
           style={({ pressed }) => [
             styles.post,
-            (!hasMedia || !title.trim() || busy) && styles.postDisabled,
+            (!hasMedia || !title.trim() || busy || cameraOpen) && styles.postDisabled,
             pressed && { opacity: 0.8 },
           ]}
           onPress={submit}
-          disabled={busy}
+          disabled={busy || cameraOpen}
           accessibilityRole="button"
         >
           <Text style={styles.postText}>
@@ -419,6 +454,8 @@ const styles = StyleSheet.create({
   pickLabel: { color: colors.text, fontSize: 16, fontWeight: '700' },
   pickHint: { color: colors.textMuted, fontSize: 13, textAlign: 'center' },
   videoBox: { gap: 8 },
+  videoChoices: { gap: 10 },
+  videoActions: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 10 },
   video: {
     width: '100%',
     aspectRatio: 9 / 16,
