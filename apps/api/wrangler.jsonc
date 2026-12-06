@@ -29,11 +29,6 @@
     {
       "binding": "MEDIA",
       "bucket_name": "hacktok-media"
-    },
-    {
-      "bucket_name": "hacktok-media-staging",
-      "binding": "hacktok_media_staging",
-      "remote": true
     }
   ],
   "triggers": {
