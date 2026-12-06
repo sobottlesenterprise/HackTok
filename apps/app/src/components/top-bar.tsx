@@ -3,11 +3,14 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMe } from '@/lib/queries';
+import { HOME } from '@/lib/home';
 import { colors } from '@/theme';
-import { Avatar } from './avatar';
+import { Logo } from './logo';
 
-/** Bar floating over the feed: back button or logo on the left, anything in the middle, profile on the right. */
+/**
+ * Bar floating over a screen: back button or logo on the left, a title or tabs in the middle,
+ * optional buttons on the right. Posting and your profile live in the bottom bar.
+ */
 export function TopBar({
   title,
   back,
@@ -17,30 +20,22 @@ export function TopBar({
   title?: string;
   back?: boolean;
   children?: ReactNode;
-  /** Replaces the new-post and profile buttons. */
   right?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const { data: me } = useMe();
-  const openMe = () =>
-    me
-      ? router.push({ pathname: '/u/[username]', params: { username: me.username } })
-      : router.push('/sign-in');
   return (
     <View style={[styles.bar, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
       <View style={styles.side}>
         {back ? (
           <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))}
             hitSlop={12}
             accessibilityLabel="Back"
           >
             <Ionicons name="chevron-back" size={26} color={colors.text} />
           </Pressable>
         ) : (
-          <Text style={styles.logo}>
-            Hack<Text style={{ color: colors.red }}>Tok</Text>
-          </Text>
+          <Logo height={30} />
         )}
       </View>
       <View style={styles.middle} pointerEvents="box-none">
@@ -52,27 +47,7 @@ export function TopBar({
           children
         )}
       </View>
-      <View style={[styles.side, styles.right]}>
-        {right ?? (
-          <>
-            <Pressable
-              onPress={() => router.push('/new')}
-              hitSlop={12}
-              accessibilityLabel="New post"
-              accessibilityRole="button"
-            >
-              <Ionicons name="add-circle-outline" size={28} color={colors.text} />
-            </Pressable>
-            <Pressable onPress={openMe} hitSlop={12} accessibilityLabel="Your profile">
-              {me ? (
-                <Avatar user={me} size={28} />
-              ) : (
-                <Ionicons name="person-circle-outline" size={28} color={colors.text} />
-              )}
-            </Pressable>
-          </>
-        )}
-      </View>
+      <View style={[styles.side, styles.right]}>{right}</View>
     </View>
   );
 }
@@ -91,9 +66,8 @@ const styles = StyleSheet.create({
     // Keeps the bar readable over light images.
     experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.55), transparent)',
   },
-  side: { width: 84 },
+  side: { width: 48 },
   right: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 14 },
   middle: { flex: 1, alignItems: 'center' },
-  logo: { color: colors.text, fontSize: 18, fontWeight: '800' },
   title: { color: colors.text, fontSize: 16, fontWeight: '700' },
 });

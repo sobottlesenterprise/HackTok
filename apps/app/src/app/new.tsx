@@ -17,6 +17,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HOME } from '@/lib/home';
 import { keys, useMe, useUserProjects } from '@/lib/queries';
 import {
   type Draft,
@@ -110,7 +111,7 @@ export default function NewPost() {
     >
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))}
           hitSlop={12}
           accessibilityLabel="Cancel"
           disabled={busy}
