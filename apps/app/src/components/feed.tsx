@@ -1,0 +1,109 @@
+import type { Post } from '@hacktok/shared';
+import { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  type LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { type FeedSort, useFeed } from '@/lib/queries';
+import { colors } from '@/theme';
+import { PostCard } from './post-card';
+
+type Props = {
+  sort: FeedSort;
+  program?: string;
+  user?: string;
+  emptyText?: string;
+};
+
+/** Full-screen vertical swipe feed. Only the post on screen plays its slideshow. */
+export function Feed({ sort, program, user, emptyText = 'Nothing here yet.' }: Props) {
+  const feed = useFeed(sort, { program, user });
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  const posts = feed.data?.pages.flatMap((p) => p.posts) ?? [];
+
+  // FlatList requires these two to keep the same identity across renders.
+  const viewability = useRef({ itemVisiblePercentThreshold: 60 }).current;
+  const onViewable = useRef(({ viewableItems }: { viewableItems: { item: Post }[] }) => {
+    const first = viewableItems[0]?.item;
+    if (first) setActiveId(first.id);
+  }).current;
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width !== size.width || height !== size.height) setSize({ width, height });
+  };
+
+  let content: React.ReactNode = null;
+  if (feed.isPending) {
+    content = <ActivityIndicator color={colors.text} style={styles.center} />;
+  } else if (feed.isError) {
+    content = (
+      <View style={styles.center}>
+        <Text style={styles.message}>{feed.error.message}</Text>
+        <Pressable onPress={() => feed.refetch()} style={styles.retry}>
+          <Text style={styles.retryText}>Try again</Text>
+        </Pressable>
+      </View>
+    );
+  } else if (posts.length === 0) {
+    content = <Text style={[styles.message, styles.center]}>{emptyText}</Text>;
+  } else if (size.height > 0) {
+    content = (
+      <FlatList
+        data={posts}
+        keyExtractor={(p) => p.id}
+        renderItem={({ item, index }) => (
+          <PostCard
+            post={item}
+            width={size.width}
+            height={size.height}
+            active={activeId ? activeId === item.id : index === 0}
+          />
+        )}
+        pagingEnabled
+        snapToInterval={size.height}
+        snapToAlignment="start"
+        decelerationRate="fast"
+        showsVerticalScrollIndicator={false}
+        getItemLayout={(_d, i) => ({ length: size.height, offset: size.height * i, index: i })}
+        onViewableItemsChanged={onViewable}
+        viewabilityConfig={viewability}
+        onEndReached={() => feed.hasNextPage && !feed.isFetchingNextPage && feed.fetchNextPage()}
+        onEndReachedThreshold={2}
+        refreshing={feed.isRefetching && !feed.isFetchingNextPage}
+        onRefresh={() => feed.refetch()}
+        windowSize={3}
+        initialNumToRender={2}
+        maxToRenderPerBatch={2}
+        removeClippedSubviews
+      />
+    );
+  }
+
+  return (
+    <View style={styles.fill} onLayout={onLayout}>
+      {content}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: colors.bg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', textAlignVertical: 'center' },
+  message: { color: colors.textMuted, textAlign: 'center', paddingHorizontal: 32 },
+  retry: {
+    marginTop: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceRaised,
+  },
+  retryText: { color: colors.text, fontWeight: '600' },
+});
