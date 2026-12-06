@@ -1,124 +1,110 @@
 {
-	"$schema": "../../node_modules/wrangler/config-schema.json",
-	"name": "hacktok-api",
-	"main": "src/index.ts",
-	"compatibility_date": "2026-12-01",
-	"compatibility_flags": [
-		"nodejs_compat"
-	],
-	"observability": {
-		"enabled": true
-	},
-	// ── Local development (`wrangler dev`) and tests ───────────────────────────
-	// The web app runs on its own dev server (localhost:8081) and calls this API on 8787.
-	"vars": {
-		// Public URL of this Worker. Better Auth builds the Hack Club redirect URI from it.
-		"BETTER_AUTH_URL": "http://localhost:8787",
-		// Web origins allowed to call the API with cookies (comma-separated). 8081 = Expo web dev server.
-		"APP_ORIGINS": "http://localhost:8081"
-	},
-	// Secrets (BETTER_AUTH_SECRET, HACKCLUB_CLIENT_ID, HACKCLUB_CLIENT_SECRET, optional SENTRY_DSN):
-	// locally in apps/api/.dev.vars, deployed via `wrangler secret put <NAME> --env <staging|production>`.
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "hacktok",
-			"database_id": "00000000-0000-0000-0000-000000000000",
-			"migrations_dir": "../../packages/db/migrations"
-		}
-	],
-	"r2_buckets": [
-		{
-			"binding": "MEDIA",
-			"bucket_name": "hacktok-media"
-		},
-		{
-			"bucket_name": "hacktok-media-staging",
-			"binding": "hacktok_media_staging",
-			"remote": true
-		}
-	],
-	"triggers": {
-		// Daily cleanup of abandoned uploads.
-		"crons": [
-			"0 4 * * *"
-		]
-	},
-	// ── Deployed environments ──────────────────────────────────────────────────
-	// One Worker per environment serves both the API and the built web app (apps/app/dist), so the
-	// site and the API share an origin. Requests to /api/* and /media/* reach the Worker code;
-	// everything else is a static file, and unknown paths get index.html (client-side routing).
-	// Before the first deploy, replace every REPLACE_ME below (see "Going live" in the README).
-	"env": {
-		"staging": {
-			"name": "hacktok-staging",
-			"vars": {
-				"BETTER_AUTH_URL": "https://hacktok-staging.dubbyy.workers.dev",
-				"APP_ORIGINS": "https://hacktok-staging.dubbyy.workers.dev",
-				"SENTRY_ENVIRONMENT": "staging"
-			},
-			"d1_databases": [
-				{
-					"binding": "DB",
-					"database_name": "hacktok-staging",
-					"database_id": "92cc6ddc-9ae3-4629-bf15-a8b3e58fbd3d",
-					"migrations_dir": "../../packages/db/migrations"
-				}
-			],
-			"r2_buckets": [
-				{
-					"binding": "MEDIA",
-					"bucket_name": "hacktok-media-staging"
-				}
-			],
-			"triggers": {
-				"crons": [
-					"0 4 * * *"
-				]
-			},
-			"assets": {
-				"directory": "../app/dist",
-				"not_found_handling": "single-page-application",
-				"run_worker_first": [
-					"/api/*",
-					"/media/*"
-				]
-			}
-		},
-		"production": {
-			"name": "hacktok",
-			"vars": {
-				"BETTER_AUTH_URL": "https://hacktok.dubbyy.workers.dev",
-				"APP_ORIGINS": "https://hacktok.dubbyy.workers.dev",
-				"SENTRY_ENVIRONMENT": "production"
-			},
-			"d1_databases": [
-				{
-					"binding": "DB",
-					"database_name": "hacktok",
-					"database_id": "REPLACE_ME",
-					"migrations_dir": "../../packages/db/migrations"
-				}
-			],
-			"r2_buckets": [
-				{
-					"binding": "MEDIA",
-					"bucket_name": "hacktok-media"
-				}
-			],
-			"triggers": {
-				"crons": [
-					"0 4 * * *"
-				]
-			},
-			"assets": {
-				"directory": "../app/dist",
-				"not_found_handling": "single-page-application",
-				"run_worker_first": [
-					"/api/*",
-					"/media/*"
-				]
-			}
-		}
-	}
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "hacktok-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  // ── Local development (`wrangler dev`) and tests ───────────────────────────
+  // The web app runs on its own dev server (localhost:8081) and calls this API on 8787.
+  "vars": {
+    // Public URL of this Worker. Better Auth builds the Hack Club redirect URI from it.
+    "BETTER_AUTH_URL": "http://localhost:8787",
+    // Web origins allowed to call the API with cookies (comma-separated). 8081 = Expo web dev server.
+    "APP_ORIGINS": "http://localhost:8081"
+  },
+  // Secrets (BETTER_AUTH_SECRET, HACKCLUB_CLIENT_ID, HACKCLUB_CLIENT_SECRET, optional SENTRY_DSN):
+  // locally in apps/api/.dev.vars, deployed via `wrangler secret put <NAME> --env <staging|production>`.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hacktok",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../packages/db/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "hacktok-media"
+    },
+    {
+      "bucket_name": "hacktok-media-staging",
+      "binding": "hacktok_media_staging",
+      "remote": true
+    }
+  ],
+  "triggers": {
+    // Daily cleanup of abandoned uploads.
+    "crons": ["0 4 * * *"]
+  },
+  // ── Deployed environments ──────────────────────────────────────────────────
+  // One Worker per environment serves both the API and the built web app (apps/app/dist), so the
+  // site and the API share an origin. Requests to /api/* and /media/* reach the Worker code;
+  // everything else is a static file, and unknown paths get index.html (client-side routing).
+  // Before the first deploy, replace every REPLACE_ME below (see "Going live" in the README).
+  "env": {
+    "staging": {
+      "name": "hacktok-staging",
+      "vars": {
+        "BETTER_AUTH_URL": "https://hacktok-staging.dubbyy.workers.dev",
+        "APP_ORIGINS": "https://hacktok-staging.dubbyy.workers.dev",
+        "SENTRY_ENVIRONMENT": "staging"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "hacktok-staging",
+          "database_id": "92cc6ddc-9ae3-4629-bf15-a8b3e58fbd3d",
+          "migrations_dir": "../../packages/db/migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "MEDIA",
+          "bucket_name": "hacktok-media-staging"
+        }
+      ],
+      "triggers": {
+        "crons": ["0 4 * * *"]
+      },
+      "assets": {
+        "directory": "../app/dist",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/api/*", "/media/*"]
+      }
+    },
+    "production": {
+      "name": "hacktok",
+      "vars": {
+        "BETTER_AUTH_URL": "https://hacktok.dubbyy.workers.dev",
+        "APP_ORIGINS": "https://hacktok.dubbyy.workers.dev",
+        "SENTRY_ENVIRONMENT": "production"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "hacktok",
+          "database_id": "REPLACE_ME",
+          "migrations_dir": "../../packages/db/migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "MEDIA",
+          "bucket_name": "hacktok-media"
+        }
+      ],
+      "triggers": {
+        "crons": ["0 4 * * *"]
+      },
+      "assets": {
+        "directory": "../app/dist",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/api/*", "/media/*"]
+      }
+    }
+  }
 }
