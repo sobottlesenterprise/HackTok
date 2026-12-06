@@ -49,7 +49,9 @@ export function VideoPost({ url, thumbUrl, width, height, active, paused, topIns
         style={{ width, height }}
         contentFit="contain"
         nativeControls={false}
+        fullscreenOptions={{ enable: false }}
         allowsPictureInPicture={false}
+        playsInline
       />
       {showPoster && thumbUrl && (
         <Image
