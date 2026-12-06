@@ -44,8 +44,8 @@
     "staging": {
       "name": "hacktok-staging",
       "vars": {
-        "BETTER_AUTH_URL": "https://hacktok-staging.dubbyy.workers.dev",
-        "APP_ORIGINS": "https://hacktok-staging.dubbyy.workers.dev",
+        "BETTER_AUTH_URL": "https://hacktok.xyz",
+        "APP_ORIGINS": "https://hacktok.xyz",
         "SENTRY_ENVIRONMENT": "staging"
       },
       "d1_databases": [
