@@ -1,0 +1,10 @@
+# Copy this file to .dev.vars (git ignores it) and fill in the values.
+
+# Any long random string. Generate one with:
+#   node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=
+
+# From your "HackTok (dev)" app at https://auth.hackclub.com (Developer Apps).
+# Redirect URI to register: http://localhost:8787/api/auth/callback/hackclub
+HACKCLUB_CLIENT_ID=
+HACKCLUB_CLIENT_SECRET=

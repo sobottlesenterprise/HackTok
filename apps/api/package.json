@@ -1,0 +1,34 @@
+{
+  "name": "@hacktok/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "seed": "node scripts/seed.mjs",
+    "cf-typegen": "wrangler types",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@hacktok/db": "workspace:*",
+    "@hacktok/shared": "workspace:*",
+    "@hono/zod-validator": "^0.9.1",
+    "better-auth": "^1.7.29",
+    "@better-auth/expo": "^1.7.29",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
+  }
+}
