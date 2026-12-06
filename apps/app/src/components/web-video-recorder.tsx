@@ -1,5 +1,5 @@
 import { LIMITS, VIDEO_TYPES } from '@hacktok/shared';
-import { createElement, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { type CSSProperties, createElement, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { LocalFile } from '@/lib/upload';
 import { colors, radius } from '@/theme';
@@ -55,7 +55,9 @@ export function WebVideoRecorder({ onUse, onCancel }: Props) {
       if (timerRef.current) clearInterval(timerRef.current);
       const active = recorderRef.current;
       if (active?.state === 'recording') active.stop();
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current?.getTracks().forEach((track) => {
+        track.stop();
+      });
       if (recordedUrlRef.current) URL.revokeObjectURL(recordedUrlRef.current);
     },
     [],
@@ -118,7 +120,9 @@ export function WebVideoRecorder({ onUse, onCancel }: Props) {
         }
       };
       recorder.onstop = () => {
-        camera.getTracks().forEach((track) => track.stop());
+        camera.getTracks().forEach((track) => {
+          track.stop();
+        });
         streamRef.current = null;
         setStream(null);
         setRecording(false);
@@ -154,7 +158,9 @@ export function WebVideoRecorder({ onUse, onCancel }: Props) {
         if (elapsed >= LIMITS.videoSeconds) stopRecording();
       }, 250);
     } catch (e) {
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current?.getTracks().forEach((track) => {
+        track.stop();
+      });
       streamRef.current = null;
       setStream(null);
       setRecording(false);
@@ -168,7 +174,7 @@ export function WebVideoRecorder({ onUse, onCancel }: Props) {
     }
   };
 
-  const useRecording = () => {
+  const acceptRecording = () => {
     if (!recorded) return;
     const video = recorded;
     recordedUrlRef.current = null;
@@ -210,7 +216,7 @@ export function WebVideoRecorder({ onUse, onCancel }: Props) {
         ) : recorded ? (
           <>
             <Action label="Record again" onPress={discardRecording} />
-            <Action label="Use video" onPress={useRecording} primary />
+            <Action label="Use video" onPress={acceptRecording} primary />
           </>
         ) : (
           <Action label="Start recording" onPress={startRecording} primary />
