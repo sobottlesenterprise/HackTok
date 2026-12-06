@@ -1,6 +1,7 @@
 import type * as schema from '@hacktok/db';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
 import type { Context } from 'hono';
+import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 import { validator } from 'hono/validator';
 import type { z } from 'zod';
@@ -23,6 +24,12 @@ export function requireUser(c: Ctx): SessionUser {
   if (!user) throw new HTTPException(401, { message: 'Sign in first' });
   return user;
 }
+
+/** Route middleware: 401 before anything else (such as body validation) runs. */
+export const signedIn = createMiddleware<AppEnv>(async (c, next) => {
+  requireUser(c);
+  await next();
+});
 
 export const notFound = (what: string) => new HTTPException(404, { message: `${what} not found` });
 

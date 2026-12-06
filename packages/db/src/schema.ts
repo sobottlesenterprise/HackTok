@@ -104,6 +104,8 @@ export const post = sqliteTable(
     videoKey: text('video_key'),
     thumbKey: text('thumb_key'),
     slideKeys: text('slide_keys', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    /** While pending: the files the author said they would upload, by slot. Cleared on publish. */
+    uploads: text('uploads', { mode: 'json' }).$type<Record<string, UploadSpec>>(),
     likeCount: integer('like_count').notNull().default(0),
     commentCount: integer('comment_count').notNull().default(0),
     shareCount: integer('share_count').notNull().default(0),
@@ -145,6 +147,24 @@ export const comment = sqliteTable(
   },
   (t) => [index('comment_post_idx').on(t.postId, t.createdAt)],
 );
+
+/** One report per person per post. Enough of them hide the post until a moderator decides. */
+export const report = sqliteTable(
+  'report',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    postId: text('post_id')
+      .notNull()
+      .references(() => post.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.postId] }), index('report_post_idx').on(t.postId)],
+);
+
+export type UploadSpec = { key: string; type: string; size: number };
 
 export type User = typeof user.$inferSelect;
 export type PostRow = typeof post.$inferSelect;

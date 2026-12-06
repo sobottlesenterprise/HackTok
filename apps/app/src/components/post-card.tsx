@@ -1,9 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Post, programBySlug } from '@hacktok/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { keys, setLike, useMe } from '@/lib/queries';
@@ -12,6 +11,7 @@ import { colors, radius } from '@/theme';
 import { Avatar } from './avatar';
 import { LinksSheet } from './links-sheet';
 import { Slideshow } from './slideshow';
+import { VideoPost } from './video-post';
 
 type Props = { post: Post; width: number; height: number; active: boolean };
 
@@ -24,7 +24,14 @@ export function PostCard({ post, width, height, active }: Props) {
   const [linksOpen, setLinksOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const lastTap = useRef(0);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [paused, setPaused] = useState(false);
   const program = programBySlug(post.program);
+
+  // Scrolling away and back starts the video again.
+  useEffect(() => {
+    if (!active) setPaused(false);
+  }, [active]);
 
   const requireSignIn = () => {
     if (me) return true;
@@ -46,11 +53,19 @@ export function PostCard({ post, width, height, active }: Props) {
     }
   };
 
-  // Double-tap anywhere on the media to like, like everywhere else.
+  // Double-tap anywhere on the media to like. On a video, a single tap pauses.
   const onMediaPress = () => {
     const now = Date.now();
-    if (now - lastTap.current < 300) toggleLike(true);
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+    if (now - lastTap.current < 300) {
+      lastTap.current = 0;
+      toggleLike(true);
+      return;
+    }
     lastTap.current = now;
+    if (post.kind === 'video') {
+      tapTimer.current = setTimeout(() => setPaused((p) => !p), 300);
+    }
   };
 
   const onShare = async () => {
@@ -66,17 +81,30 @@ export function PostCard({ post, width, height, active }: Props) {
       <Pressable onPress={onMediaPress} style={StyleSheet.absoluteFill} accessible={false}>
         {post.kind === 'slideshow' ? (
           <Slideshow slides={post.slides} width={width} height={height} active={active} />
-        ) : (
-          // Video playback arrives with uploads (Phase 2). Until then, show the thumbnail.
-          <Image
-            source={post.thumbUrl ? { uri: post.thumbUrl } : undefined}
-            style={{ width, height }}
-            contentFit="cover"
+        ) : post.videoUrl ? (
+          <VideoPost
+            url={post.videoUrl}
+            thumbUrl={post.thumbUrl}
+            width={width}
+            height={height}
+            active={active}
+            paused={paused}
+            topInset={insets.top + 68}
           />
-        )}
+        ) : null}
       </Pressable>
 
       <View style={styles.shade} pointerEvents="none" />
+
+      {post.status !== 'live' && (
+        <View style={[styles.banner, { top: insets.top + 56 }]} pointerEvents="none">
+          <Text style={styles.bannerText}>
+            {post.status === 'hidden'
+              ? 'Hidden: people reported this post. A moderator will review it.'
+              : 'Not published: the upload did not finish.'}
+          </Text>
+        </View>
+      )}
 
       {/* right-hand actions */}
       <View style={[styles.rail, { bottom: insets.bottom + 96 }]}>
@@ -216,4 +244,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   toastText: { color: colors.text, fontWeight: '600' },
+  banner: {
+    position: 'absolute',
+    left: 14,
+    right: 64,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    borderRadius: radius.md,
+    padding: 10,
+  },
+  bannerText: { color: colors.text, fontSize: 13 },
 });

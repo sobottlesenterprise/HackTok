@@ -19,8 +19,13 @@ export function publicUser(u: UserFields): PublicUser {
   };
 }
 
-export function me(u: UserFields & Pick<User, 'email' | 'slackId'>): Me {
-  return { ...publicUser(u), email: u.email, slackId: u.slackId ?? null };
+export function me(u: UserFields & Pick<User, 'email' | 'slackId' | 'role'>): Me {
+  return {
+    ...publicUser(u),
+    email: u.email,
+    slackId: u.slackId ?? null,
+    isAdmin: u.role === 'admin',
+  };
 }
 
 export function shapePost(
@@ -45,6 +50,7 @@ export function shapePost(
     shareCount: p.shareCount,
     likedByMe: opts.likedByMe,
     mine: opts.viewerId === p.authorId,
+    status: p.status,
     createdAt: p.createdAt.toISOString(),
     author: publicUser(author),
   };

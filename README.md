@@ -101,8 +101,18 @@ content/        seed images from Hack Club program repos
 scripts/        import-content.mjs: rebuilds content/ from clones of the program repos
 ```
 
+## Posting and moderation
+
+- **Posting** (the **+** button): a video (up to 3 minutes, 50 MB) or a slideshow of up to 10 images, with a title, caption, program, demo link, code link and an optional credit. The app creates a pending post, uploads each file through the API to R2 with a progress bar, then publishes. Each person can post 10 times in 24 hours.
+- **Cleanup:** a daily cron job deletes posts whose upload never finished, and their files, after 24 hours.
+- **Reports:** anyone signed in can report a post from its Links menu. Three reports from different people hide it until a moderator decides.
+- **Moderators** (users with `role = 'admin'`) get **Reported posts** on their profile page, where they can hide a post or restore it (which clears its reports). They can also delete any post. To make someone a moderator:
+
+```powershell
+pnpm --filter @hacktok/api exec wrangler d1 execute DB --local --command "UPDATE user SET role = 'admin' WHERE username = 'their_username'"
+```
+
 ## Still to build
 
-- Video and slideshow uploads (direct to R2), with a daily posting limit.
-- Reporting and admin moderation.
 - Deploying to Cloudflare and publishing the app builds.
+- Compressing videos on the phone before upload, so longer clips fit under 50 MB.

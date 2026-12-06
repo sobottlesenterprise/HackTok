@@ -33,6 +33,7 @@ export default function RootLayout() {
                 options={{ presentation: 'formSheet', sheetAllowedDetents: [0.7, 1] }}
               />
               <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="new" options={{ presentation: 'modal', gestureEnabled: false }} />
             </Stack>
           </ThemeProvider>
         </SafeAreaProvider>
