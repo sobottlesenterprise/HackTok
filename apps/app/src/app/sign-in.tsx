@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Logo } from '@/components/logo';
 import { signInWithHackClub } from '@/lib/auth-client';
 import { HOME } from '@/lib/home';
 import { keys } from '@/lib/queries';
@@ -45,6 +46,7 @@ export default function SignIn() {
         <Ionicons name="close" size={26} color={colors.text} />
       </Pressable>
       <View style={styles.body}>
+        <Logo height={72} />
         <Text style={styles.logo}>
           Hack<Text style={{ color: colors.red }}>Tok</Text>
         </Text>
