@@ -33,7 +33,7 @@ pnpm install
 
 ### 1. Register the app with Hack Club Auth
 
-Create an app at <https://auth.hackclub.com> (developer settings) with:
+At <https://auth.hackclub.com>, open **My Info** and tick **Developer mode** (without it the developer page says "You're not authorized to do that"). Then go to <https://auth.hackclub.com/developer/apps>, click **app me up!** and create an app with:
 
 - **Redirect URI:** `http://localhost:8787/api/auth/callback/hackclub`
 - **Scopes:** `openid profile email slack_id verification_status`
@@ -112,7 +112,112 @@ scripts/        import-content.mjs: rebuilds content/ from clones of the program
 pnpm --filter @hacktok/api exec wrangler d1 execute DB --local --command "UPDATE user SET role = 'admin' WHERE username = 'their_username'"
 ```
 
+## Going live
+
+HackTok deploys as **one Cloudflare Worker per environment**. It serves the API (`/api`, `/media`) and the built website from the same address, so the site and API share an origin. There are two environments:
+
+| Environment    | Deploys when                                                 | Address                                     |
+| -------------- | ------------------------------------------------------------ | ------------------------------------------- |
+| **staging**    | every push to the default branch                             | `https://hacktok-staging.<you>.workers.dev` |
+| **production** | you push a version tag (`git tag v0.2.0 && git push --tags`) | `https://hacktok.<you>.workers.dev`         |
+
+`<you>` is your Cloudflare account's workers.dev subdomain. All of this fits Cloudflare's free tier.
+
+### One-time setup
+
+Do these once, in order. Steps 1 to 6 are for staging; repeat 2, 4 and 5 with `production` names and `--env production` for production.
+
+1. **Cloudflare account.** Sign up at <https://dash.cloudflare.com>, then log in from this folder:
+
+   ```powershell
+   pnpm --filter @hacktok/api exec wrangler login
+   ```
+
+2. **Database and storage.**
+
+   ```powershell
+   pnpm --filter @hacktok/api exec wrangler d1 create hacktok-staging
+   ```
+
+   ```powershell
+   pnpm --filter @hacktok/api exec wrangler r2 bucket create hacktok-media-staging
+   ```
+
+3. **Fill in `apps/api/wrangler.jsonc`.** Under `env.staging`, put the `database_id` printed by step 2 in place of `REPLACE_ME`, and replace `REPLACE_ME` in both URLs with your workers.dev subdomain (shown in the Cloudflare dashboard under Workers & Pages). Do the same for the `preview` profile in `apps/app/eas.json`.
+
+4. **A Hack Club Auth app for this environment.** At <https://auth.hackclub.com/developer/apps> (turn on Developer mode under My Info first), create "HackTok (staging)" with:
+   - **Redirect URI:** `https://hacktok-staging.<you>.workers.dev/api/auth/callback/hackclub`
+   - **Scopes:** `openid profile email slack_id verification_status`
+
+5. **Secrets.** Each command asks for the value; paste it there, never in a file or chat:
+
+   ```powershell
+   pnpm --filter @hacktok/api exec wrangler secret put BETTER_AUTH_SECRET --env staging
+   ```
+
+   ```powershell
+   pnpm --filter @hacktok/api exec wrangler secret put HACKCLUB_CLIENT_ID --env staging
+   ```
+
+   ```powershell
+   pnpm --filter @hacktok/api exec wrangler secret put HACKCLUB_CLIENT_SECRET --env staging
+   ```
+
+   Use a new random `BETTER_AUTH_SECRET` for each environment (not the one in `.dev.vars`).
+
+6. **Automatic deploys.** In the GitHub repo, go to Settings > Secrets and variables > Actions and add `CLOUDFLARE_API_TOKEN` (create one in the Cloudflare dashboard with the "Edit Cloudflare Workers" template, plus D1 edit permission) and `CLOUDFLARE_ACCOUNT_ID`. Until both exist, the Deploy workflow skips itself.
+
+To deploy by hand instead of through GitHub:
+
+```powershell
+pnpm --filter @hacktok/app build:web
+```
+
+```powershell
+pnpm --filter @hacktok/api exec wrangler d1 migrations apply DB --remote --env staging
+```
+
+```powershell
+pnpm --filter @hacktok/api exec wrangler deploy --env staging
+```
+
+### Android test builds (APK)
+
+Builds run on Expo's servers (EAS), so you don't need Android Studio. You need a free Expo account at <https://expo.dev>.
+
+```powershell
+cd apps/app; npx eas-cli@latest login
+```
+
+```powershell
+cd apps/app; npx eas-cli@latest init
+```
+
+```powershell
+cd apps/app; npx eas-cli@latest build --platform android --profile preview
+```
+
+`init` links the app to your Expo account (it adds an `extra.eas.projectId` to `app.json`; commit that). The `preview` build is an APK that talks to **staging**. When it finishes, EAS gives you a link and QR code: testers open it on their Android phone to install. The native app's sign-in needs no extra redirect URI: it goes through the staging API's Hack Club callback, which then hands the session back to the app through its `hacktok://` link.
+
+### Crash reports (Sentry, optional)
+
+Create a free account at <https://sentry.io> with two projects: **Cloudflare Workers** (for the API) and **React Native** (for the app). Each gives you a DSN (an address ending in `.ingest.sentry.io/...`).
+
+- **API:** `pnpm --filter @hacktok/api exec wrangler secret put SENTRY_DSN --env staging` (and `production`).
+- **App and website:** add `EXPO_PUBLIC_SENTRY_DSN` to the `env` of both profiles in `apps/app/eas.json`, and as a GitHub Actions secret (the Deploy workflow passes it to the website build).
+
+Without a DSN, nothing is sent. Reports carry no names, emails or IP addresses, and performance tracing is off.
+
+### Before inviting testers
+
+- [ ] Staging loads at its workers.dev address and you can sign in with Hack Club.
+- [ ] Make yourself a moderator on staging: `pnpm --filter @hacktok/api exec wrangler d1 execute DB --remote --env staging --command "UPDATE user SET role = 'admin' WHERE username = 'your_username'"`
+- [ ] Post a video and a slideshow from the website and from the APK.
+- [ ] Report a post from two other accounts and check it reaches **Reported posts**.
+
+`pnpm seed` only fills the local database; staging and production start empty.
+
 ## Still to build
 
-- Deploying to Cloudflare and publishing the app builds.
 - Compressing videos on the phone before upload, so longer clips fit under 50 MB.
+- iOS test builds (needs an Apple Developer account, $99 a year).

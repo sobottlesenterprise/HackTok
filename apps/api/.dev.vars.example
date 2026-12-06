@@ -4,7 +4,12 @@
 #   node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
 BETTER_AUTH_SECRET=
 
-# From your "HackTok (dev)" app at https://auth.hackclub.com (Developer Apps).
+# From your "HackTok (dev)" app at https://auth.hackclub.com/developer/apps
+# (turn on Developer mode under My Info first, or that page says "not authorized").
 # Redirect URI to register: http://localhost:8787/api/auth/callback/hackclub
+# Paste only the value after the "=": no quotes, no spaces, no other NAME= in front.
 HACKCLUB_CLIENT_ID=
 HACKCLUB_CLIENT_SECRET=
+
+# Optional: Sentry crash reports from the local API. Leave empty to send nothing.
+# SENTRY_DSN=
