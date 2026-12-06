@@ -554,7 +554,7 @@
   ],
   "posts": [
     {
-      "program": null,
+      "program": "arcade",
       "title": "Undead Outbreak: Zombie Shooter 2D",
       "author": "Slayer Arman",
       "caption": "Fight through relentless waves of the undead, scavenge supplies, and prove your worth at the ancient statue to escape the outbreak. Made with Godot.",

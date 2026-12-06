@@ -72,8 +72,19 @@ try {
   const fromRepos = manifest.slideshows ?? [];
   const slideshows = [...fromRepos, ...(manifest.posts ?? [])];
   for (const [i, s] of slideshows.entries()) {
-    const id = `seed-${slug(`${s.program ?? 'post'}-${s.title}-${s.author ?? ''}`)}`;
-    if (await env.DB.prepare('SELECT 1 FROM post WHERE id = ?').bind(id).first()) continue;
+    const handAdded = i >= fromRepos.length;
+    // Hand-added posts get an id that doesn't include the program, so re-tagging one
+    // updates it instead of creating a duplicate.
+    const id = handAdded
+      ? `seed-post-${slug(`${s.title}-${s.author ?? ''}`)}`
+      : `seed-${slug(`${s.program}-${s.title}-${s.author ?? ''}`)}`;
+    if (await env.DB.prepare('SELECT 1 FROM post WHERE id = ?').bind(id).first()) {
+      if (handAdded)
+        await env.DB.prepare('UPDATE post SET program = ? WHERE id = ?')
+          .bind(s.program ?? null, id)
+          .run();
+      continue;
+    }
 
     const keys = [];
     for (const rel of s.images) {
@@ -89,7 +100,7 @@ try {
     const caption = [s.caption, source].filter(Boolean).join('\n\n');
     // Spread repo posts over the last few days so the feed has a sensible order;
     // hand-added posts are new.
-    const createdAt = i >= fromRepos.length ? Date.now() : Date.now() - i * 3 * 3_600_000;
+    const createdAt = handAdded ? Date.now() : Date.now() - i * 3 * 3_600_000;
     await env.DB.prepare(
       `INSERT INTO post (id, author_id, kind, status, title, caption, program, credit, demo_url, repo_url, slide_keys, created_at, updated_at)
        VALUES (?, ?, 'slideshow', 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
