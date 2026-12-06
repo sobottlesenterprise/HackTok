@@ -11,6 +11,7 @@ import { compose } from './routes/compose';
 import { media } from './routes/media';
 import { moderation } from './routes/moderation';
 import { posts } from './routes/posts';
+import { projects } from './routes/projects';
 import { users } from './routes/users';
 
 export const app = new Hono<AppEnv>();
@@ -48,6 +49,7 @@ app.get('/api/health', (c) => c.json({ ok: true }));
 app.route('/api', users);
 app.route('/api', posts);
 app.route('/api', compose);
+app.route('/api', projects);
 app.route('/api', moderation);
 app.route('/media', media);
 

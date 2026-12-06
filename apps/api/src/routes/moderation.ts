@@ -4,8 +4,7 @@ import { count, desc, eq, inArray, max } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { type AppEnv, type Ctx, notFound, requireUser, signedIn, validate } from '../context';
-import { shapePost } from '../serialize';
-import { authorCols, findVisiblePost, isAdmin, likedSet, origin } from './posts';
+import { authorCols, findVisiblePost, isAdmin, shapeRows } from './posts';
 
 function requireAdmin(c: Ctx) {
   const viewer = requireUser(c);
@@ -55,7 +54,8 @@ export const moderation = new Hono<AppEnv>()
       .innerJoin(user, eq(post.authorId, user.id))
       .groupBy(post.id)
       .orderBy(desc(count(report.userId)), desc(max(report.createdAt)))
-      .limit(100);
+      // D1 allows 100 bound values per query; shapeRows looks these ids up in one IN (...).
+      .limit(50);
 
     const ids = rows.map((r) => r.post.id);
     const reasons = ids.length
@@ -65,15 +65,10 @@ export const moderation = new Hono<AppEnv>()
           .where(inArray(report.postId, ids))
           .orderBy(desc(report.createdAt))
       : [];
-    const liked = await likedSet(c, ids);
-    const viewerId = c.get('user')?.id ?? null;
+    const shaped = await shapeRows(c, rows);
 
-    const body: ReportedPost[] = rows.map((r) => ({
-      post: shapePost(r.post, r.author, {
-        origin: origin(c),
-        likedByMe: liked.has(r.post.id),
-        viewerId,
-      }),
+    const body: ReportedPost[] = rows.map((r, i) => ({
+      post: shaped[i] as ReportedPost['post'],
       status: r.post.status,
       reportCount: r.reportCount,
       reasons: reasons.filter((x) => x.postId === r.post.id).map((x) => x.reason),

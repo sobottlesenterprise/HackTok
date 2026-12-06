@@ -37,6 +37,8 @@ function RootLayout() {
               />
               <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
               <Stack.Screen name="new" options={{ presentation: 'modal', gestureEnabled: false }} />
+              <Stack.Screen name="project/edit" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
             </Stack>
           </ThemeProvider>
         </SafeAreaProvider>

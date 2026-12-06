@@ -3,11 +3,12 @@ import { type Post, programBySlug } from '@hacktok/shared';
 import { router, usePathname } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { confirm } from '@/lib/confirm';
 import { reportPost, useDeletePost, useMe } from '@/lib/queries';
 import { colors, radius } from '@/theme';
+import { BottomSheet } from './bottom-sheet';
 
 type Props = { post: Post; visible: boolean; onClose: () => void };
 
@@ -19,7 +20,7 @@ const REPORT_REASONS = [
 ];
 
 /**
- * The links a poster added (program, demo, code), plus report and delete.
+ * The project, links and program a poster added, plus report and delete.
  * Opens over the post instead of leaving it.
  */
 export function LinksSheet({ post, visible, onClose }: Props) {
@@ -67,18 +68,27 @@ export function LinksSheet({ post, visible, onClose }: Props) {
     }
   };
 
-  if (reporting) {
-    return (
-      <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-        <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Close" />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
-          <View style={styles.header}>
-            <Text style={styles.title}>What's wrong with this post?</Text>
-            <Pressable onPress={() => setReporting(false)} hitSlop={12} accessibilityLabel="Back">
-              <Ionicons name="close" size={24} color={colors.text} />
-            </Pressable>
-          </View>
-          {REPORT_REASONS.map((r) => (
+  const header = (
+    <View style={styles.header}>
+      {reporting && (
+        <Pressable
+          onPress={() => setReporting(false)}
+          hitSlop={12}
+          accessibilityLabel="Back"
+          style={styles.back}
+        >
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </Pressable>
+      )}
+      <Text style={styles.title}>{reporting ? "What's wrong with this post?" : 'Links'}</Text>
+    </View>
+  );
+
+  return (
+    <BottomSheet visible={visible} onClose={close} header={header}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 16 }]}>
+        {reporting ? (
+          REPORT_REASONS.map((r) => (
             <Pressable
               key={r}
               style={({ pressed }) => [styles.reason, pressed && { opacity: 0.6 }]}
@@ -87,73 +97,87 @@ export function LinksSheet({ post, visible, onClose }: Props) {
             >
               <Text style={styles.rowTitle}>{r}</Text>
             </Pressable>
-          ))}
-        </View>
-      </Modal>
-    );
-  }
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Close links" />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Links</Text>
-          <Pressable onPress={close} hitSlop={12} accessibilityLabel="Close">
-            <Ionicons name="close" size={24} color={colors.text} />
-          </Pressable>
-        </View>
-        {program && (
-          <Row
-            icon="sparkles"
-            color={program.color}
-            title={program.name}
-            subtitle="More projects from this program"
-            onPress={() => {
-              close();
-              router.push({ pathname: '/program/[slug]', params: { slug: program.slug } });
-            }}
-          />
+          ))
+        ) : (
+          <>
+            {post.credit && (
+              <View style={styles.credit}>
+                <Ionicons name="person-circle-outline" size={18} color={colors.textMuted} />
+                <Text style={styles.creditText}>{post.credit}</Text>
+              </View>
+            )}
+            {post.project && (
+              <Row
+                icon="cube"
+                color={colors.red}
+                title={post.project.title}
+                subtitle="Project page: every post, hours and links"
+                onPress={() => {
+                  close();
+                  router.push({
+                    pathname: '/project/[id]',
+                    params: { id: (post.project as { id: string }).id },
+                  });
+                }}
+              />
+            )}
+            {post.demoUrl && (
+              <Row
+                icon="play"
+                title="Try the project"
+                subtitle={hostOf(post.demoUrl)}
+                onPress={() => open(post.demoUrl as string)}
+              />
+            )}
+            {post.repoUrl && (
+              <Row
+                icon="code-slash"
+                title="Source code"
+                subtitle={hostOf(post.repoUrl)}
+                onPress={() => open(post.repoUrl as string)}
+              />
+            )}
+            {program && (
+              <Row
+                icon="sparkles"
+                color={program.color}
+                title={program.name}
+                subtitle="More projects from this Hack Club program"
+                onPress={() => {
+                  close();
+                  router.push({ pathname: '/program/[slug]', params: { slug: program.slug } });
+                }}
+              />
+            )}
+            {!post.project && !program && !post.demoUrl && !post.repoUrl && (
+              <Text style={styles.empty}>No links on this post.</Text>
+            )}
+            <View style={styles.footer}>
+              {me && !post.mine && (
+                <Pressable
+                  onPress={() => setReporting(true)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.footerAction}>Report</Text>
+                </Pressable>
+              )}
+              {(post.mine || me?.isAdmin) && (
+                <Pressable
+                  onPress={remove}
+                  disabled={deletePost.isPending}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.footerAction, { color: colors.red }]}>Delete post</Text>
+                </Pressable>
+              )}
+            </View>
+          </>
         )}
-        {post.demoUrl && (
-          <Row
-            icon="play"
-            title="Try the project"
-            subtitle={hostOf(post.demoUrl)}
-            onPress={() => open(post.demoUrl as string)}
-          />
-        )}
-        {post.repoUrl && (
-          <Row
-            icon="code-slash"
-            title="Source code"
-            subtitle={hostOf(post.repoUrl)}
-            onPress={() => open(post.repoUrl as string)}
-          />
-        )}
-        {!program && !post.demoUrl && !post.repoUrl && (
-          <Text style={styles.empty}>No links on this post.</Text>
-        )}
-        <View style={styles.footer}>
-          {me && !post.mine && (
-            <Pressable onPress={() => setReporting(true)} hitSlop={8} accessibilityRole="button">
-              <Text style={styles.footerAction}>Report</Text>
-            </Pressable>
-          )}
-          {(post.mine || me?.isAdmin) && (
-            <Pressable
-              onPress={remove}
-              disabled={deletePost.isPending}
-              hitSlop={8}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.footerAction, { color: colors.red }]}>Delete post</Text>
-            </Pressable>
-          )}
-        </View>
         {note && <Text style={styles.note}>{note}</Text>}
-      </View>
-    </Modal>
+      </ScrollView>
+    </BottomSheet>
   );
 }
 
@@ -194,24 +218,18 @@ function hostOf(url: string) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center',
-  },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
-  title: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  back: { position: 'absolute', left: 12 },
+  credit: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 12, paddingBottom: 4 },
+  creditText: { color: colors.textMuted, fontSize: 14 },
+  content: { paddingHorizontal: 16 },
+  title: { color: colors.text, fontSize: 15, fontWeight: '700' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

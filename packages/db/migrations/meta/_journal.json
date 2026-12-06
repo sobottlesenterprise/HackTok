@@ -15,6 +15,13 @@
       "when": 1796522735194,
       "tag": "0001_material_banshee",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796536933594,
+      "tag": "0002_abnormal_mindworm",
+      "breakpoints": true
     }
   ]
 }

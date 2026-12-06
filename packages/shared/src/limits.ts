@@ -4,6 +4,9 @@ export const LIMITS = {
   caption: 2000,
   comment: 500,
   bio: 300,
+  /** Links on a profile. */
+  profileLinks: 3,
+  projectDescription: 1000,
   name: 50,
   /** Images in one slideshow post. */
   slides: 10,

@@ -27,9 +27,11 @@ const httpUrl = z
 // ---------- requests ----------
 
 export const FeedQuery = z.object({
-  sort: z.enum(['hot', 'new']).default('hot'),
+  /** following = people I follow; saved = posts I saved (both need sign-in). */
+  sort: z.enum(['hot', 'new', 'following', 'saved']).default('hot'),
   program: z.enum(PROGRAM_SLUGS).optional(),
   user: z.string().regex(USERNAME_PATTERN).optional(),
+  project: z.string().min(1).max(40).optional(),
   cursor: z.string().max(100).optional(),
 });
 export type FeedQuery = z.infer<typeof FeedQuery>;
@@ -48,6 +50,12 @@ export const UpdateProfile = z.object({
     .regex(USERNAME_PATTERN, 'Use 3-24 letters, numbers or underscores')
     .optional(),
   bio: z.string().trim().max(LIMITS.bio).optional(),
+  links: z
+    .array(z.url({ protocol: /^https?$/, message: 'Links must start with http(s)://' }).max(500))
+    .max(LIMITS.profileLinks, `Up to ${LIMITS.profileLinks} links`)
+    .optional(),
+  /** Hide the Slack button on my profile. */
+  hideSlack: z.boolean().optional(),
 });
 export type UpdateProfile = z.infer<typeof UpdateProfile>;
 
@@ -60,6 +68,8 @@ export const PostDetails = z.object({
   credit: optionalText(LIMITS.name + 20),
   demoUrl: httpUrl,
   repoUrl: httpUrl,
+  /** Optional: one of the poster's projects. */
+  projectId: z.string().min(1).max(40).optional(),
 });
 export type PostDetails = z.infer<typeof PostDetails>;
 
@@ -97,6 +107,18 @@ export const NewPost = z.discriminatedUnion('kind', [
 ]);
 export type NewPost = z.infer<typeof NewPost>;
 
+/** Creates or (PATCH) replaces a project's details. */
+export const ProjectDetails = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(LIMITS.title),
+  description: optionalText(LIMITS.projectDescription),
+  program: z.enum(PROGRAM_SLUGS).optional(),
+  demoUrl: httpUrl,
+  repoUrl: httpUrl,
+  /** The project's name in the owner's Hackatime, to show hours spent. */
+  hackatimeProject: optionalText(100),
+});
+export type ProjectDetails = z.infer<typeof ProjectDetails>;
+
 export const NewReport = z.object({
   reason: z.string().trim().min(1, 'Say what is wrong').max(LIMITS.reportReason),
 });
@@ -121,6 +143,47 @@ export type Me = PublicUser & {
   email: string;
   slackId: string | null;
   isAdmin: boolean;
+  links: string[];
+  hideSlack: boolean;
+};
+
+export type Profile = {
+  user: PublicUser;
+  postCount: number;
+  followerCount: number;
+  followingCount: number;
+  followedByMe: boolean;
+  isMe: boolean;
+  links: string[];
+  /** Opens the person in the Hack Club Slack; null when unknown or they hid it. */
+  slackUrl: string | null;
+};
+
+export type HackatimeStatus = 'ok' | 'private' | 'missing' | 'error';
+
+export type Project = {
+  id: string;
+  title: string;
+  description: string;
+  program: string | null;
+  demoUrl: string | null;
+  repoUrl: string | null;
+  /** Hours from the owner's Hackatime, when they linked a Hackatime project. */
+  hackatime: {
+    project: string;
+    seconds: number | null;
+    status: HackatimeStatus | null;
+  } | null;
+  postCount: number;
+  mine: boolean;
+  createdAt: string;
+  owner: PublicUser;
+};
+
+/** Project names in my Hackatime, to pick from. */
+export type HackatimeProjects = {
+  status: HackatimeStatus | 'unlinked';
+  projects: string[];
 };
 
 /** One file the app must upload: PUT the bytes to `url` with this content type. */
@@ -160,7 +223,11 @@ export type Post = {
   commentCount: number;
   shareCount: number;
   likedByMe: boolean;
+  savedByMe: boolean;
+  /** Whether I follow the author (false when signed out or it is me). */
+  followingAuthor: boolean;
   mine: boolean;
+  project: { id: string; title: string } | null;
   /** Only "live" posts are in the feed; authors and admins also see their others. */
   status: 'pending' | 'live' | 'hidden';
   createdAt: string;

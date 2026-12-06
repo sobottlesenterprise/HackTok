@@ -1,13 +1,28 @@
-import type { Comment, FeedPage, Me, Post, PublicUser, ReportedPost } from '@hacktok/shared';
+import type {
+  Comment,
+  FeedPage,
+  HackatimeProjects,
+  Me,
+  Post,
+  Profile,
+  Project,
+  ProjectDetails,
+  ReportedPost,
+  UpdateProfile,
+} from '@hacktok/shared';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './api';
 
-export type FeedSort = 'hot' | 'new';
+export type FeedSort = 'hot' | 'new' | 'following' | 'saved';
+export type FeedFilter = { program?: string; user?: string; project?: string };
 
 export const keys = {
   me: ['me'] as const,
-  feed: (sort: FeedSort, filter: { program?: string; user?: string } = {}) =>
-    ['feed', sort, filter] as const,
+  feed: (sort: FeedSort, filter: FeedFilter = {}) => ['feed', sort, filter] as const,
+  project: (id: string) => ['project', id] as const,
+  userProjects: (username: string) => ['user', username, 'projects'] as const,
+  hackatime: ['me', 'hackatime'] as const,
   post: (id: string) => ['post', id] as const,
   comments: (id: string) => ['comments', id] as const,
   user: (username: string) => ['user', username] as const,
@@ -30,14 +45,16 @@ export function useMe() {
   });
 }
 
-export function useFeed(sort: FeedSort, filter: { program?: string; user?: string } = {}) {
+export function useFeed(sort: FeedSort, filter: FeedFilter = {}, enabled = true) {
   return useInfiniteQuery({
+    enabled,
     queryKey: keys.feed(sort, filter),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => {
       const q = new URLSearchParams({ sort });
       if (filter.program) q.set('program', filter.program);
       if (filter.user) q.set('user', filter.user);
+      if (filter.project) q.set('project', filter.project);
       if (pageParam) q.set('cursor', pageParam);
       return api<FeedPage>(`/api/posts?${q}`);
     },
@@ -55,7 +72,126 @@ export function usePost(id: string) {
 export function useProfile(username: string) {
   return useQuery({
     queryKey: keys.user(username),
-    queryFn: () => api<{ user: PublicUser; postCount: number }>(`/api/users/${username}`),
+    queryFn: () => api<Profile>(`/api/users/${username}`),
+  });
+}
+
+/** Applies a change to every cached copy of a post (feeds, single post). */
+export function patchPost(qc: QueryClient, postId: string, change: (p: Post) => Partial<Post>) {
+  const apply = (p: Post) => (p.id === postId ? { ...p, ...change(p) } : p);
+  qc.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['feed'] }, (data) =>
+    data
+      ? { ...data, pages: data.pages.map((pg) => ({ ...pg, posts: pg.posts.map(apply) })) }
+      : data,
+  );
+  qc.setQueryData<Post>(keys.post(postId), (p) => (p ? apply(p) : p));
+}
+
+/** Marks every cached post by this author as followed or not. */
+function patchAuthor(qc: QueryClient, authorId: string, following: boolean) {
+  qc.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['feed'] }, (data) =>
+    data
+      ? {
+          ...data,
+          pages: data.pages.map((pg) => ({
+            ...pg,
+            posts: pg.posts.map((p) =>
+              p.author.id === authorId ? { ...p, followingAuthor: following } : p,
+            ),
+          })),
+        }
+      : data,
+  );
+}
+
+export function useFollow() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ username, follow }: { username: string; userId: string; follow: boolean }) =>
+      api<{ followedByMe: boolean; followerCount: number }>(`/api/users/${username}/follow`, {
+        method: follow ? 'POST' : 'DELETE',
+      }),
+    onMutate: ({ userId, follow }) => patchAuthor(qc, userId, follow),
+    onError: (_e, { userId, follow }) => patchAuthor(qc, userId, !follow),
+    onSuccess: (r, { username }) => {
+      qc.setQueryData<Profile>(keys.user(username), (p) =>
+        p ? { ...p, followedByMe: r.followedByMe, followerCount: r.followerCount } : p,
+      );
+      qc.invalidateQueries({ queryKey: keys.feed('following') });
+    },
+  });
+}
+
+export function setSave(postId: string, saved: boolean) {
+  return api<{ savedByMe: boolean }>(`/api/posts/${postId}/save`, {
+    method: saved ? 'POST' : 'DELETE',
+  });
+}
+
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: UpdateProfile) =>
+      api<{ user: Me }>('/api/me', { method: 'PATCH', json: changes }),
+    onSuccess: ({ user }) => {
+      qc.setQueryData(keys.me, user);
+      qc.invalidateQueries({ queryKey: ['user'] });
+    },
+  });
+}
+
+// ---------- projects ----------
+
+export function useProject(id: string) {
+  return useQuery({
+    enabled: Boolean(id),
+    queryKey: keys.project(id),
+    queryFn: async () => (await api<{ project: Project }>(`/api/projects/${id}`)).project,
+  });
+}
+
+export function useUserProjects(username: string | undefined) {
+  return useQuery({
+    queryKey: keys.userProjects(username ?? ''),
+    queryFn: async () =>
+      (await api<{ projects: Project[] }>(`/api/users/${username}/projects`)).projects,
+    enabled: Boolean(username),
+  });
+}
+
+export function useHackatimeProjects(enabled: boolean) {
+  return useQuery({
+    queryKey: keys.hackatime,
+    queryFn: () => api<HackatimeProjects>('/api/me/hackatime/projects'),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useSaveProject(id?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (details: ProjectDetails) =>
+      api<{ project: Project }>(id ? `/api/projects/${id}` : '/api/projects', {
+        method: id ? 'PATCH' : 'POST',
+        json: details,
+      }),
+    onSuccess: ({ project }) => {
+      qc.setQueryData(keys.project(project.id), project);
+      qc.invalidateQueries({ queryKey: ['user'] });
+    },
+  });
+}
+
+export function useDeleteProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/api/projects/${id}`, { method: 'DELETE' }),
+    onSuccess: (_r, id) => {
+      qc.removeQueries({ queryKey: keys.project(id) });
+      qc.invalidateQueries({ queryKey: ['user'] });
+      qc.invalidateQueries({ queryKey: ['feed'] });
+    },
   });
 }
 
