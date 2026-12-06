@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { confirm } from '@/lib/confirm';
+import { HOME } from '@/lib/home';
 import { reportPost, useDeletePost, useMe } from '@/lib/queries';
 import { colors, radius } from '@/theme';
 import { BottomSheet } from './bottom-sheet';
@@ -61,7 +62,7 @@ export function LinksSheet({ post, visible, onClose }: Props) {
       // On the post's own page there is nothing left to show; in a feed it just drops out.
       if (pathname.startsWith('/post/')) {
         if (router.canGoBack()) router.back();
-        else router.replace('/');
+        else router.replace(HOME);
       }
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Could not delete the post');

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { signInWithHackClub } from '@/lib/auth-client';
+import { HOME } from '@/lib/home';
 import { keys } from '@/lib/queries';
 import { colors, radius } from '@/theme';
 
@@ -25,7 +26,7 @@ export default function SignIn() {
       else {
         await qc.invalidateQueries({ queryKey: keys.me });
         if (router.canGoBack()) router.back();
-        else router.replace('/');
+        else router.replace(HOME);
       }
     } else if (err) {
       setBusy(false);
@@ -37,7 +38,7 @@ export default function SignIn() {
     <View style={[styles.fill, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
       <Pressable
         style={styles.close}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))}
         hitSlop={12}
         accessibilityLabel="Close"
       >

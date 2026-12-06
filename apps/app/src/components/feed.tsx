@@ -21,6 +21,8 @@ type Props = {
   emptyText?: string;
   /** Shown under emptyText, e.g. a button. */
   emptyAction?: React.ReactNode;
+  /** Nothing plays while true, e.g. when another tab is showing. */
+  paused?: boolean;
 };
 
 /** Full-screen vertical swipe feed. Only the post on screen plays its slideshow. */
@@ -31,6 +33,7 @@ export function Feed({
   project,
   emptyText = 'Nothing here yet.',
   emptyAction,
+  paused = false,
 }: Props) {
   const feed = useFeed(sort, { program, user, project });
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -79,7 +82,7 @@ export function Feed({
             post={item}
             width={size.width}
             height={size.height}
-            active={activeId ? activeId === item.id : index === 0}
+            active={!paused && (activeId ? activeId === item.id : index === 0)}
           />
         )}
         pagingEnabled

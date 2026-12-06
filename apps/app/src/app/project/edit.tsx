@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Field, form, ProgramChips } from '@/components/form';
 import { confirm } from '@/lib/confirm';
+import { HOME } from '@/lib/home';
 import {
   useDeleteProject,
   useHackatimeProjects,
@@ -60,7 +61,7 @@ export default function EditProject() {
   }
   if (!me.data) return <Redirect href="/sign-in" />;
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const close = () => (router.canGoBack() ? router.back() : router.replace(HOME));
 
   const submit = () => {
     setError(null);
@@ -92,7 +93,7 @@ export default function EditProject() {
     );
     if (!ok) return;
     remove.mutate(id, {
-      onSuccess: () => router.replace('/'),
+      onSuccess: () => router.replace(HOME),
       onError: (e) => setError(e.message),
     });
   };

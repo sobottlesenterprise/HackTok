@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Field, form } from '@/components/form';
 import { signOut } from '@/lib/auth-client';
 import { confirm } from '@/lib/confirm';
+import { HOME } from '@/lib/home';
 import { keys, useMe, useUpdateProfile } from '@/lib/queries';
 import { colors, radius } from '@/theme';
 
@@ -37,7 +38,7 @@ export default function Settings() {
     >
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))}
           hitSlop={12}
           accessibilityLabel="Close settings"
         >
@@ -200,7 +201,7 @@ function Account({ me }: { me: Me }) {
     qc.setQueryData(keys.me, null);
     qc.invalidateQueries();
     router.dismissAll?.();
-    router.replace('/');
+    router.replace(HOME);
   };
   return (
     <Section title="Account">

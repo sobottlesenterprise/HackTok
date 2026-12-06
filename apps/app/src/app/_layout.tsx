@@ -30,7 +30,7 @@ function RootLayout() {
                 contentStyle: { backgroundColor: colors.bg },
               }}
             >
-              <Stack.Screen name="index" />
+              <Stack.Screen name="(tabs)" />
               <Stack.Screen
                 name="post/[id]/comments"
                 options={{ presentation: 'formSheet', sheetAllowedDetents: [0.7, 1] }}

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feed } from '@/components/feed';
@@ -15,6 +15,8 @@ const TABS: { sort: FeedSort; label: string }[] = [
 export default function Home() {
   const [sort, setSort] = useState<FeedSort>('hot');
   const { data: me, isPending } = useMe();
+  // Stop playback while another tab or screen is in front.
+  const focused = useIsFocused();
 
   let body: React.ReactNode;
   if (sort === 'following' && !me) {
@@ -31,6 +33,7 @@ export default function Home() {
       <Feed
         key={sort}
         sort={sort}
+        paused={!focused}
         emptyText={
           sort === 'following'
             ? "Nobody you follow has posted yet. Tap Follow next to someone's name in For You."

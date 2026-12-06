@@ -4,6 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TopBar } from '@/components/top-bar';
+import { HOME } from '@/lib/home';
 import { useMe, useReports, useSetPostStatus } from '@/lib/queries';
 import { colors, radius } from '@/theme';
 
@@ -15,7 +16,7 @@ export default function Moderation() {
   const setStatus = useSetPostStatus();
 
   if (me.isPending) return <ActivityIndicator color={colors.text} style={styles.fill} />;
-  if (!me.data?.isAdmin) return <Redirect href="/" />;
+  if (!me.data?.isAdmin) return <Redirect href={HOME} />;
 
   return (
     <View style={[styles.fill, { paddingTop: insets.top + 56 }]}>
