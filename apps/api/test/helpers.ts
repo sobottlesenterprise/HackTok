@@ -35,7 +35,7 @@ export async function signedInUser(opts: { username?: string; role?: 'user' | 'a
   return { id, username, token };
 }
 
-/** Inserts a post directly (uploads arrive in Phase 2). */
+/** Inserts a post directly, skipping the upload steps (compose.test.ts covers those). */
 export async function createPost(
   authorId: string,
   opts: {

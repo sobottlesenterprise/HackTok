@@ -42,7 +42,15 @@ export function TopBar({
           children
         )}
       </View>
-      <View style={[styles.side, { alignItems: 'flex-end' }]}>
+      <View style={[styles.side, styles.right]}>
+        <Pressable
+          onPress={() => router.push('/new')}
+          hitSlop={12}
+          accessibilityLabel="New post"
+          accessibilityRole="button"
+        >
+          <Ionicons name="add-circle-outline" size={28} color={colors.text} />
+        </Pressable>
         <Pressable
           onPress={() => router.push('/me')}
           hitSlop={12}
@@ -70,6 +78,7 @@ const styles = StyleSheet.create({
     experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.55), transparent)',
   },
   side: { width: 90 },
+  right: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 14 },
   middle: { flex: 1, alignItems: 'center' },
   logo: { color: colors.text, fontSize: 18, fontWeight: '800' },
   title: { color: colors.text, fontSize: 16, fontWeight: '700' },

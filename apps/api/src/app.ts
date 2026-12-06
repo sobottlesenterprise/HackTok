@@ -6,7 +6,9 @@ import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { createAuth } from './auth';
 import type { AppEnv } from './context';
+import { compose } from './routes/compose';
 import { media } from './routes/media';
+import { moderation } from './routes/moderation';
 import { posts } from './routes/posts';
 import { users } from './routes/users';
 
@@ -20,7 +22,7 @@ app.use('/api/*', (c, next) =>
     origin: c.env.APP_ORIGINS.split(',').map((o) => o.trim()),
     credentials: true,
     allowHeaders: ['Content-Type', 'Authorization'],
-    allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     exposeHeaders: ['set-auth-token'],
     maxAge: 600,
   })(c, next),
@@ -44,6 +46,8 @@ app.on(['GET', 'POST'], '/api/auth/*', (c) => c.get('auth').handler(c.req.raw));
 app.get('/api/health', (c) => c.json({ ok: true }));
 app.route('/api', users);
 app.route('/api', posts);
+app.route('/api', compose);
+app.route('/api', moderation);
 app.route('/media', media);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));

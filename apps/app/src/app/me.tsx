@@ -37,6 +37,14 @@ export default function MyAccount() {
         >
           <Text style={styles.buttonText}>See my posts</Text>
         </Pressable>
+        {user.isAdmin && (
+          <Pressable
+            style={[styles.button, styles.secondary]}
+            onPress={() => router.push('/admin')}
+          >
+            <Text style={styles.buttonText}>Reported posts</Text>
+          </Pressable>
+        )}
         <Pressable
           style={[styles.button, styles.secondary]}
           onPress={async () => {

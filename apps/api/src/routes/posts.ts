@@ -3,11 +3,11 @@ import { type FeedPage, FeedQuery, LIMITS, NewComment } from '@hacktok/shared';
 import { and, asc, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { type AppEnv, type Ctx, notFound, requireUser, validate } from '../context';
+import { type AppEnv, type Ctx, notFound, requireUser, signedIn, validate } from '../context';
 import { decodeNewCursor, decodeOffset, encodeNewCursor, HOT_CANDIDATES, hotScore } from '../feed';
 import { shapeComment, shapePost } from '../serialize';
 
-const authorCols = {
+export const authorCols = {
   id: user.id,
   username: user.username,
   name: user.name,
@@ -16,11 +16,11 @@ const authorCols = {
   verificationStatus: user.verificationStatus,
 };
 
-const origin = (c: Ctx) => new URL(c.req.url).origin;
-const isAdmin = (c: Ctx) => c.get('user')?.role === 'admin';
+export const origin = (c: Ctx) => new URL(c.req.url).origin;
+export const isAdmin = (c: Ctx) => c.get('user')?.role === 'admin';
 
 /** A post the viewer may see: live, or their own, or any post for an admin. */
-async function findVisiblePost(c: Ctx, id: string) {
+export async function findVisiblePost(c: Ctx, id: string) {
   const row = await c
     .get('db')
     .select({ post, author: authorCols })
@@ -36,7 +36,7 @@ async function findVisiblePost(c: Ctx, id: string) {
   return row;
 }
 
-async function likedSet(c: Ctx, postIds: string[]) {
+export async function likedSet(c: Ctx, postIds: string[]) {
   const viewer = c.get('user');
   if (!viewer || postIds.length === 0) return new Set<string>();
   const rows = await c
@@ -215,7 +215,7 @@ export const posts = new Hono<AppEnv>()
     return c.json({ comments: rows.map((r) => shapeComment(r.comment, r.author, viewerId)) });
   })
 
-  .post('/posts/:id/comments', validate('json', NewComment), async (c) => {
+  .post('/posts/:id/comments', signedIn, validate('json', NewComment), async (c) => {
     const viewer = requireUser(c);
     const { post: p } = await findVisiblePost(c, c.req.param('id'));
     const { body } = c.req.valid('json');

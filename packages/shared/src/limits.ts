@@ -16,6 +16,27 @@ export const LIMITS = {
   imageBytes: 5 * 1024 * 1024,
   /** Posts returned per feed page. */
   pageSize: 10,
+  /** Reports from different people that hide a post until a moderator looks at it. */
+  reportsToHide: 3,
+  reportReason: 300,
+  /** Unpublished posts (abandoned uploads) are deleted after this many hours. */
+  pendingHours: 24,
 } as const;
+
+/** File types accepted for upload, and the extension each is stored under. */
+export const VIDEO_TYPES = {
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'video/webm': 'webm',
+} as const;
+
+export const IMAGE_TYPES = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+} as const;
+
+export type VideoType = keyof typeof VIDEO_TYPES;
+export type ImageType = keyof typeof IMAGE_TYPES;
 
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
