@@ -22,13 +22,25 @@ describe('feed', () => {
     expect(second.nextCursor).toBeNull();
   });
 
-  it('ranks "hot" by engagement that decays with age', async () => {
+  it('shuffles hot posts consistently per seed and changes order between rounds', async () => {
     const author = await signedInUser();
-    const old = await createPost(author.id, { ageHours: 72, likes: 5, program: 'juice' });
-    const fresh = await createPost(author.id, { ageHours: 1, likes: 1, program: 'juice' });
-    const popular = await createPost(author.id, { ageHours: 3, likes: 30, program: 'juice' });
-    const page = await json<FeedPage>(await api('/api/posts?program=juice'));
-    expect(page.posts.map((p) => p.id)).toEqual([popular, fresh, old]);
+    const ids: string[] = [];
+    for (let i = 0; i < 12; i++) ids.push(await createPost(author.id, { program: 'juice' }));
+
+    const first = await json<FeedPage>(await api('/api/posts?program=juice&seed=123'));
+    expect(first.nextCursor).toBeTruthy();
+    const second = await json<FeedPage>(
+      await api(`/api/posts?program=juice&seed=123&cursor=${first.nextCursor}`),
+    );
+    const sameRound = [...first.posts, ...second.posts].map((p) => p.id);
+    expect(sameRound).toHaveLength(12);
+    expect(new Set(sameRound)).toEqual(new Set(ids));
+
+    const repeat = await json<FeedPage>(await api('/api/posts?program=juice&seed=123'));
+    expect(repeat.posts.map((p) => p.id)).toEqual(first.posts.map((p) => p.id));
+
+    const nextRound = await json<FeedPage>(await api('/api/posts?program=juice&seed=456'));
+    expect(nextRound.posts.map((p) => p.id)).not.toEqual(first.posts.map((p) => p.id));
   });
 
   it('filters by program and rejects unknown ones', async () => {
