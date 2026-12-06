@@ -67,9 +67,12 @@ try {
     .run();
 
   let added = 0;
-  const slideshows = manifest.slideshows ?? [];
+  // "slideshows" are rebuilt by scripts/import-content.mjs; "posts" are added by hand
+  // (projects shared on Slack, itch.io, ...) and that script leaves them alone.
+  const fromRepos = manifest.slideshows ?? [];
+  const slideshows = [...fromRepos, ...(manifest.posts ?? [])];
   for (const [i, s] of slideshows.entries()) {
-    const id = `seed-${slug(`${s.program}-${s.title}-${s.author ?? ''}`)}`;
+    const id = `seed-${slug(`${s.program ?? 'post'}-${s.title}-${s.author ?? ''}`)}`;
     if (await env.DB.prepare('SELECT 1 FROM post WHERE id = ?').bind(id).first()) continue;
 
     const keys = [];
@@ -80,10 +83,13 @@ try {
       keys.push(key);
     }
     const credit = s.author ? `Made by ${s.author}` : null;
-    const source = s.source ? `From ${s.source.name} (${s.source.license}).` : '';
+    const source = s.source
+      ? `From ${s.source.name}${s.source.license ? ` (${s.source.license})` : ''}.`
+      : '';
     const caption = [s.caption, source].filter(Boolean).join('\n\n');
-    // Spread posts over the last few days so the feed has a sensible order.
-    const createdAt = Date.now() - i * 3 * 3_600_000;
+    // Spread repo posts over the last few days so the feed has a sensible order;
+    // hand-added posts are new.
+    const createdAt = i >= fromRepos.length ? Date.now() : Date.now() - i * 3 * 3_600_000;
     await env.DB.prepare(
       `INSERT INTO post (id, author_id, kind, status, title, caption, program, credit, demo_url, repo_url, slide_keys, created_at, updated_at)
        VALUES (?, ?, 'slideshow', 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

@@ -551,5 +551,26 @@
         "license": "MIT"
       }
     }
+  ],
+  "posts": [
+    {
+      "program": null,
+      "title": "Undead Outbreak: Zombie Shooter 2D",
+      "author": "Slayer Arman",
+      "caption": "Fight through relentless waves of the undead, scavenge supplies, and prove your worth at the ancient statue to escape the outbreak. Made with Godot.",
+      "images": [
+        "media/posts/undead-outbreak-1.webp",
+        "media/posts/undead-outbreak-2.webp",
+        "media/posts/undead-outbreak-3.webp",
+        "media/posts/undead-outbreak-4.webp",
+        "media/posts/undead-outbreak-5.webp",
+        "media/posts/undead-outbreak-6.webp"
+      ],
+      "demo_url": "https://slayerarman.itch.io/undead-outbreak",
+      "source": {
+        "name": "itch.io",
+        "url": "https://slayerarman.itch.io/undead-outbreak"
+      }
+    }
   ]
 }

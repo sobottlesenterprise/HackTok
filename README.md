@@ -60,6 +60,8 @@ pnpm seed
 
 The seed loads 27 slideshows of real teen projects from Hack Club's MIT-licensed program repos ([blot](https://github.com/hackclub/blot), [sprig](https://github.com/hackclub/sprig), [hackpad](https://github.com/hackclub/hackpad)) as `@hackclub_archive`. Every post credits its maker. It is safe to run again.
 
+It also loads hand-added posts: projects people shared elsewhere, such as on Slack or itch.io. To add one, put its images (WebP) in `content/media/posts/`, then add an entry under `"posts"` in `content/manifest.json` with `title`, `author`, `caption`, `images`, `demo_url` and/or `repo_url`, and `source` (`name`, `url`). Run `pnpm seed` again afterwards. `scripts/import-content.mjs` never touches `"posts"` or `media/posts/`.
+
 ### 4. Run it
 
 ```powershell

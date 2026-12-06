@@ -114,7 +114,9 @@ function convert(input, outName, { pixelArt = false, paper = false } = {}) {
 }
 
 // ---------- build ----------
-fs.rmSync(path.join(OUT, 'media'), { recursive: true, force: true });
+// Only clear what this script generates: media/posts/ holds hand-added posts.
+for (const dir of ['blot', 'sprig', 'hackpad'])
+  fs.rmSync(path.join(OUT, 'media', dir), { recursive: true, force: true });
 const posts = [];
 
 for (const dir of BLOT) {
