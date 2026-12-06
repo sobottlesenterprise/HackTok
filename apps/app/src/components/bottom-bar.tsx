@@ -36,7 +36,7 @@ export function BottomBar({
         accessibilityRole="button"
         accessibilityLabel="New post"
       >
-        <View style={[styles.plusLayer, { backgroundColor: colors.blue, left: 0 }]} />
+        <View style={[styles.plusLayer, { backgroundColor: colors.red, left: 0 }]} />
         <View style={[styles.plusLayer, { backgroundColor: colors.red, right: 0 }]} />
         <View style={styles.plus}>
           <Ionicons name="add" size={26} color="#000" />
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   labelActive: { color: colors.text },
   avatar: { borderRadius: 14, padding: 1, borderWidth: 1.5, borderColor: 'transparent' },
   avatarActive: { borderColor: colors.text },
-  // A white + on two coloured edges, like TikTok's create button.
+  // A white + with red edges on both sides, in the site's red.
   plusWrap: { width: 54, height: 36, marginHorizontal: 12 },
   plusLayer: { position: 'absolute', top: 0, bottom: 0, width: 46, borderRadius: 10 },
   plus: {
