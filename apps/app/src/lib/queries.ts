@@ -19,7 +19,8 @@ export type FeedFilter = { program?: string; user?: string; project?: string };
 
 export const keys = {
   me: ['me'] as const,
-  feed: (sort: FeedSort, filter: FeedFilter = {}) => ['feed', sort, filter] as const,
+  feed: (sort: FeedSort, filter: FeedFilter = {}, seed?: number) =>
+    ['feed', sort, filter, seed] as const,
   project: (id: string) => ['project', id] as const,
   userProjects: (username: string) => ['user', username, 'projects'] as const,
   hackatime: ['me', 'hackatime'] as const,
@@ -45,16 +46,17 @@ export function useMe() {
   });
 }
 
-export function useFeed(sort: FeedSort, filter: FeedFilter = {}, enabled = true) {
+export function useFeed(sort: FeedSort, filter: FeedFilter = {}, enabled = true, seed?: number) {
   return useInfiniteQuery({
     enabled,
-    queryKey: keys.feed(sort, filter),
+    queryKey: keys.feed(sort, filter, seed),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => {
       const q = new URLSearchParams({ sort });
       if (filter.program) q.set('program', filter.program);
       if (filter.user) q.set('user', filter.user);
       if (filter.project) q.set('project', filter.project);
+      if (sort === 'hot' && seed !== undefined) q.set('seed', String(seed));
       if (pageParam) q.set('cursor', pageParam);
       return api<FeedPage>(`/api/posts?${q}`);
     },

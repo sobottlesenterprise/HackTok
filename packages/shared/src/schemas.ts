@@ -33,6 +33,8 @@ export const FeedQuery = z.object({
   user: z.string().regex(USERNAME_PATTERN).optional(),
   project: z.string().min(1).max(40).optional(),
   cursor: z.string().max(100).optional(),
+  /** Stable shuffle seed for one hot-feed session. */
+  seed: z.coerce.number().int().min(0).max(0xffffffff).optional(),
 });
 export type FeedQuery = z.infer<typeof FeedQuery>;
 

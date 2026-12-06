@@ -1,5 +1,5 @@
 import type { Post } from '@hacktok/shared';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -35,9 +35,15 @@ export function Feed({
   emptyAction,
   paused = false,
 }: Props) {
-  const feed = useFeed(sort, { program, user, project });
+  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 0x100000000));
+  const feed = useFeed(sort, { program, user, project }, true, sort === 'hot' ? seed : undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [activeId, setActiveId] = useState<string | null>(null);
+  const cycling = useRef(false);
+
+  useEffect(() => {
+    if (feed.isSuccess) cycling.current = false;
+  }, [feed.isSuccess]);
 
   const posts = feed.data?.pages.flatMap((p) => p.posts) ?? [];
 
@@ -93,10 +99,21 @@ export function Feed({
         getItemLayout={(_d, i) => ({ length: size.height, offset: size.height * i, index: i })}
         onViewableItemsChanged={onViewable}
         viewabilityConfig={viewability}
-        onEndReached={() => feed.hasNextPage && !feed.isFetchingNextPage && feed.fetchNextPage()}
-        onEndReachedThreshold={2}
+        onEndReached={() => {
+          if (feed.hasNextPage && !feed.isFetchingNextPage) {
+            void feed.fetchNextPage();
+          } else if (sort === 'hot' && posts.length > 0 && !cycling.current) {
+            cycling.current = true;
+            setSeed((current) => (current + 1 + Math.floor(Math.random() * 0xffffffff)) >>> 0);
+          }
+        }}
+        onEndReachedThreshold={0.05}
         refreshing={feed.isRefetching && !feed.isFetchingNextPage}
-        onRefresh={() => feed.refetch()}
+        onRefresh={() => {
+          if (sort === 'hot')
+            setSeed((current) => (current + 1 + Math.floor(Math.random() * 0xffffffff)) >>> 0);
+          else void feed.refetch();
+        }}
         windowSize={3}
         initialNumToRender={2}
         maxToRenderPerBatch={2}

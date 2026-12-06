@@ -4,7 +4,7 @@ import { and, asc, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { type AppEnv, type Ctx, notFound, requireUser, signedIn, validate } from '../context';
-import { decodeNewCursor, decodeOffset, encodeNewCursor, HOT_CANDIDATES, hotScore } from '../feed';
+import { decodeNewCursor, decodeOffset, encodeNewCursor, HOT_CANDIDATES } from '../feed';
 import { shapeComment, shapePost } from '../serialize';
 
 export const authorCols = {
@@ -172,10 +172,10 @@ export const posts = new Hono<AppEnv>()
         .orderBy(desc(post.createdAt))
         .limit(HOT_CANDIDATES)
         .all();
-      const now = Date.now();
       candidates.sort(
         (a, b) =>
-          hotScore(b.post, now) - hotScore(a.post, now) || b.post.id.localeCompare(a.post.id),
+          shuffleRank(a.post.id, q.seed ?? 0) - shuffleRank(b.post.id, q.seed ?? 0) ||
+          a.post.id.localeCompare(b.post.id),
       );
       rows = candidates.slice(offset, offset + LIMITS.pageSize);
       if (offset + LIMITS.pageSize < candidates.length)
@@ -338,3 +338,12 @@ export const posts = new Hono<AppEnv>()
     ]);
     return c.body(null, 204);
   });
+
+/** A deterministic per-session rank so paginated pages share one shuffled order. */
+function shuffleRank(id: string, seed: number) {
+  let hash = (2166136261 ^ seed) >>> 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = Math.imul(hash ^ id.charCodeAt(i), 16777619) >>> 0;
+  }
+  return hash;
+}
