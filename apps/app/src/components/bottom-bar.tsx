@@ -15,6 +15,8 @@ export function BottomBar({
   const { data: me } = useMe();
   const current = state.routes[state.index]?.name;
 
+  if (!me) return null;
+
   const go = (name: 'index' | 'profile') => {
     const route = state.routes.find((r) => r.name === name);
     if (!route) return;

@@ -45,7 +45,9 @@ describe('projects', () => {
       .bind(project.id, postId)
       .run();
 
-    const page = await json<FeedPage>(await api(`/api/posts?sort=new&project=${project.id}`));
+    const page = await json<FeedPage>(
+      await api(`/api/posts?sort=new&project=${project.id}`, { token: me.token }),
+    );
     expect(page.posts.map((p) => p.id)).toEqual([postId]);
     expect(page.posts[0]?.project).toEqual({ id: project.id, title: 'Robot arm' });
 

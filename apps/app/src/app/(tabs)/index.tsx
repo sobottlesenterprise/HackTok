@@ -1,7 +1,8 @@
 import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feed } from '@/components/feed';
+import { Logo } from '@/components/logo';
 import { TopBar } from '@/components/top-bar';
 import { type FeedSort, useMe } from '@/lib/queries';
 import { colors, radius } from '@/theme';
@@ -18,18 +19,31 @@ export default function Home() {
   // Stop playback while another tab or screen is in front.
   const focused = useIsFocused();
 
-  let body: React.ReactNode;
-  if (sort === 'following' && !me) {
-    body = isPending ? null : (
-      <Empty
-        title="See who you follow"
-        text="Sign in to follow Hack Clubbers and keep up with what they ship."
-        action="Sign in with Hack Club"
-        onPress={() => router.push('/sign-in')}
-      />
+  if (isPending) {
+    return (
+      <View style={styles.fill}>
+        <ActivityIndicator color={colors.text} style={styles.center} />
+      </View>
     );
-  } else {
-    body = (
+  }
+  if (!me) {
+    return (
+      <View style={styles.landing}>
+        <Logo height={58} />
+        <Text style={styles.brand}>HackTok</Text>
+        <Text style={styles.tagline}>What Hack Clubbers shipped, one swipe at a time.</Text>
+        <Text style={styles.description}>
+          Sign in with your Hack Club account to see projects from the community.
+        </Text>
+        <Pressable style={styles.signIn} onPress={() => router.push('/sign-in')}>
+          <Text style={styles.signInText}>Sign in with Hack Club</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.fill}>
       <Feed
         key={sort}
         sort={sort}
@@ -47,12 +61,6 @@ export default function Home() {
           ) : undefined
         }
       />
-    );
-  }
-
-  return (
-    <View style={styles.fill}>
-      {body}
       <TopBar>
         <View style={styles.tabs} accessibilityRole="tablist">
           {TABS.map((t) => (
@@ -74,20 +82,28 @@ export default function Home() {
   );
 }
 
-function Empty(props: { title: string; text: string; action: string; onPress: () => void }) {
-  return (
-    <View style={styles.empty}>
-      <Text style={styles.emptyTitle}>{props.title}</Text>
-      <Text style={styles.emptyText}>{props.text}</Text>
-      <Pressable style={styles.button} onPress={props.onPress}>
-        <Text style={styles.buttonText}>{props.action}</Text>
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
+  center: { flex: 1 },
+  landing: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    gap: 18,
+    backgroundColor: colors.bg,
+  },
+  brand: { color: colors.text, fontSize: 42, fontWeight: '900' },
+  tagline: { color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' },
+  description: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  signIn: {
+    marginTop: 10,
+    backgroundColor: colors.red,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: radius.pill,
+  },
+  signInText: { color: colors.text, fontWeight: '700', fontSize: 16 },
   tabs: { flexDirection: 'row', gap: 16 },
   tabHit: { alignItems: 'center' },
   tab: {
@@ -100,9 +116,6 @@ const styles = StyleSheet.create({
   tabActive: { color: colors.text },
   underline: { marginTop: 4, height: 2.5, width: 20, borderRadius: 2 },
   underlineActive: { backgroundColor: colors.text },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 },
-  emptyTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
-  emptyText: { color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
   button: {
     marginTop: 12,
     backgroundColor: colors.red,

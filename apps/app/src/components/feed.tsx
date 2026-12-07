@@ -1,4 +1,5 @@
 import type { Post } from '@hacktok/shared';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -9,8 +10,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { type FeedSort, useFeed } from '@/lib/queries';
-import { colors } from '@/theme';
+import { type FeedSort, useFeed, useMe } from '@/lib/queries';
+import { colors, radius } from '@/theme';
 import { PostCard } from './post-card';
 
 type Props = {
@@ -35,8 +36,15 @@ export function Feed({
   emptyAction,
   paused = false,
 }: Props) {
+  const { data: me, isPending: mePending } = useMe();
+  const requiresAuth = !user && !project;
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 0x100000000));
-  const feed = useFeed(sort, { program, user, project }, true, sort === 'hot' ? seed : undefined);
+  const feed = useFeed(
+    sort,
+    { program, user, project },
+    !requiresAuth || !!me,
+    sort === 'hot' ? seed : undefined,
+  );
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [activeId, setActiveId] = useState<string | null>(null);
   const cycling = useRef(false);
@@ -60,7 +68,21 @@ export function Feed({
   };
 
   let content: React.ReactNode = null;
-  if (feed.isPending) {
+  if (requiresAuth && mePending) {
+    content = <ActivityIndicator color={colors.text} style={styles.center} />;
+  } else if (requiresAuth && !me) {
+    content = (
+      <View style={styles.center}>
+        <Text style={styles.authTitle}>Sign in to see the feed</Text>
+        <Text style={styles.message}>
+          HackTok is for Hack Club members. Sign in to explore posts.
+        </Text>
+        <Pressable onPress={() => router.push('/sign-in')} style={styles.signIn}>
+          <Text style={styles.signInText}>Sign in with Hack Club</Text>
+        </Pressable>
+      </View>
+    );
+  } else if (feed.isPending) {
     content = <ActivityIndicator color={colors.text} style={styles.center} />;
   } else if (feed.isError) {
     content = (
@@ -133,6 +155,15 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', textAlignVertical: 'center' },
   message: { color: colors.textMuted, textAlign: 'center', paddingHorizontal: 32 },
+  authTitle: { color: colors.text, fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  signIn: {
+    backgroundColor: colors.red,
+    borderRadius: radius.pill,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    marginTop: 12,
+  },
+  signInText: { color: colors.text, fontWeight: '700' },
   retry: {
     marginTop: 16,
     paddingHorizontal: 20,

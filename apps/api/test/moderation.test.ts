@@ -5,8 +5,10 @@ import { api, createPost, json, signedInUser } from './helpers';
 const reportPost = (postId: string, token: string, reason = 'Spam') =>
   api(`/api/posts/${postId}/report`, { method: 'POST', token, json: { reason } });
 
-const inFeed = async (postId: string) =>
-  (await json<FeedPage>(await api('/api/posts?sort=new'))).posts.some((p) => p.id === postId);
+const inFeed = async (postId: string, token: string) =>
+  (await json<FeedPage>(await api('/api/posts?sort=new', { token }))).posts.some(
+    (p) => p.id === postId,
+  );
 
 describe('reports', () => {
   it('hides a post after 3 different people report it', async () => {
@@ -18,10 +20,10 @@ describe('reports', () => {
     expect((await reportPost(postId, a!.token)).status).toBe(200);
     expect((await reportPost(postId, a!.token, 'Changed my mind: spam')).status).toBe(200);
     expect((await reportPost(postId, b!.token)).status).toBe(200);
-    expect(await inFeed(postId)).toBe(true); // two people so far
+    expect(await inFeed(postId, author.token)).toBe(true); // two people so far
 
     expect((await reportPost(postId, c!.token)).status).toBe(200);
-    expect(await inFeed(postId)).toBe(false);
+    expect(await inFeed(postId, author.token)).toBe(false);
 
     // The author can still open it, and sees it is hidden.
     const own = await json<{ post: { status: string } }>(
@@ -64,10 +66,10 @@ describe('moderators', () => {
 
     expect((await setStatus('hidden', user.token)).status).toBe(403);
     expect((await setStatus('hidden')).status).toBe(200);
-    expect(await inFeed(postId)).toBe(false);
+    expect(await inFeed(postId, admin.token)).toBe(false);
 
     expect((await setStatus('live')).status).toBe(200);
-    expect(await inFeed(postId)).toBe(true);
+    expect(await inFeed(postId, admin.token)).toBe(true);
     const after = await json<{ reports: ReportedPost[] }>(
       await api('/api/admin/reports', { token: admin.token }),
     );

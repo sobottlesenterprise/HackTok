@@ -11,12 +11,16 @@ describe('feed', () => {
     await createPost(author.id, { status: 'pending' });
     await createPost(author.id, { status: 'hidden' });
 
-    const first = await json<FeedPage>(await api(`/api/posts?sort=new&user=${author.username}`));
+    const first = await json<FeedPage>(
+      await api(`/api/posts?sort=new&user=${author.username}`, { token: author.token }),
+    );
     expect(first.posts.map((p) => p.id)).toEqual(ids.slice(0, 10));
     expect(first.nextCursor).toBeTruthy();
 
     const second = await json<FeedPage>(
-      await api(`/api/posts?sort=new&user=${author.username}&cursor=${first.nextCursor}`),
+      await api(`/api/posts?sort=new&user=${author.username}&cursor=${first.nextCursor}`, {
+        token: author.token,
+      }),
     );
     expect(second.posts.map((p) => p.id)).toEqual(ids.slice(10));
     expect(second.nextCursor).toBeNull();
@@ -27,19 +31,27 @@ describe('feed', () => {
     const ids: string[] = [];
     for (let i = 0; i < 12; i++) ids.push(await createPost(author.id, { program: 'juice' }));
 
-    const first = await json<FeedPage>(await api('/api/posts?program=juice&seed=123'));
+    const first = await json<FeedPage>(
+      await api('/api/posts?program=juice&seed=123', { token: author.token }),
+    );
     expect(first.nextCursor).toBeTruthy();
     const second = await json<FeedPage>(
-      await api(`/api/posts?program=juice&seed=123&cursor=${first.nextCursor}`),
+      await api(`/api/posts?program=juice&seed=123&cursor=${first.nextCursor}`, {
+        token: author.token,
+      }),
     );
     const sameRound = [...first.posts, ...second.posts].map((p) => p.id);
     expect(sameRound).toHaveLength(12);
     expect(new Set(sameRound)).toEqual(new Set(ids));
 
-    const repeat = await json<FeedPage>(await api('/api/posts?program=juice&seed=123'));
+    const repeat = await json<FeedPage>(
+      await api('/api/posts?program=juice&seed=123', { token: author.token }),
+    );
     expect(repeat.posts.map((p) => p.id)).toEqual(first.posts.map((p) => p.id));
 
-    const nextRound = await json<FeedPage>(await api('/api/posts?program=juice&seed=456'));
+    const nextRound = await json<FeedPage>(
+      await api('/api/posts?program=juice&seed=456', { token: author.token }),
+    );
     expect(nextRound.posts.map((p) => p.id)).not.toEqual(first.posts.map((p) => p.id));
   });
 
@@ -48,7 +60,7 @@ describe('feed', () => {
     const sprig = await createPost(author.id, { program: 'sprig' });
     await createPost(author.id, { program: 'blot' });
     const page = await json<FeedPage>(
-      await api(`/api/posts?program=sprig&user=${author.username}`),
+      await api(`/api/posts?program=sprig&user=${author.username}`, { token: author.token }),
     );
     expect(page.posts.map((p) => p.id)).toEqual([sprig]);
     expect(page.posts[0]?.program).toBe('sprig');

@@ -105,6 +105,7 @@ export const posts = new Hono<AppEnv>()
   // ---------- feed ----------
   .get('/posts', validate('query', FeedQuery), async (c) => {
     const q = c.req.valid('query');
+    requireUser(c);
     const db = c.get('db');
     const where = [eq(post.status, 'live')];
     if (q.program) where.push(eq(post.program, q.program));

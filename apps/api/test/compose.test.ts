@@ -39,7 +39,7 @@ describe('posting a video', () => {
     expect(video.url).toBe(`http://localhost/api/posts/${id}/media/video`);
 
     // Not in the feed while pending, and can't be published before the files arrive.
-    const before = await json<FeedPage>(await api('/api/posts?sort=new'));
+    const before = await json<FeedPage>(await api('/api/posts?sort=new', { token }));
     expect(before.posts.some((p) => p.id === id)).toBe(false);
     const early = await api(`/api/posts/${id}/publish`, { method: 'POST', token });
     expect(early.status).toBe(409);
@@ -58,7 +58,7 @@ describe('posting a video', () => {
     expect(post.videoUrl).toBe(`http://localhost/media/posts/${id}/video.mp4`);
     expect(post.thumbUrl).toBe(`http://localhost/media/posts/${id}/thumb.jpg`);
 
-    const after = await json<FeedPage>(await api('/api/posts?sort=new'));
+    const after = await json<FeedPage>(await api('/api/posts?sort=new', { token }));
     expect(after.posts[0]?.id).toBe(id);
 
     const file = await api(`/media/posts/${id}/video.mp4`);
