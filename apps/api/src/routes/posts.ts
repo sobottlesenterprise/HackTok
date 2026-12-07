@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { type AppEnv, type Ctx, notFound, requireUser, signedIn, validate } from '../context';
 import { decodeNewCursor, decodeOffset, encodeNewCursor, HOT_CANDIDATES } from '../feed';
-import { shapeComment, shapePost } from '../serialize';
+import { publicUser, shapeComment, shapePost } from '../serialize';
 
 export const authorCols = {
   id: user.id,
@@ -244,6 +244,19 @@ export const posts = new Hono<AppEnv>()
     return c.json({ likeCount: updated?.likeCount ?? 0, likedByMe: false });
   })
 
+  .get('/posts/:id/likes', async (c) => {
+    const { post: p } = await findVisiblePost(c, c.req.param('id'));
+    const rows = await c
+      .get('db')
+      .select({ author: authorCols })
+      .from(like)
+      .innerJoin(user, eq(like.userId, user.id))
+      .where(eq(like.postId, p.id))
+      .orderBy(desc(like.createdAt), desc(user.id))
+      .limit(500);
+    return c.json({ users: rows.map((r) => publicUser(r.author)), total: p.likeCount });
+  })
+
   // ---------- saves (private bookmarks) ----------
   .post('/posts/:id/save', async (c) => {
     const viewer = requireUser(c);
@@ -290,17 +303,37 @@ export const posts = new Hono<AppEnv>()
       .orderBy(asc(comment.createdAt), asc(comment.id))
       .limit(500);
     const viewerId = c.get('user')?.id ?? null;
-    return c.json({ comments: rows.map((r) => shapeComment(r.comment, r.author, viewerId)) });
+    const comments = rows.map((r) => shapeComment(r.comment, r.author, viewerId));
+    const byId = new Map(comments.map((entry) => [entry.id, entry]));
+    const roots = [];
+    for (const entry of comments) {
+      const parent = entry.parentId ? byId.get(entry.parentId) : undefined;
+      if (parent) parent.replies.push(entry);
+      else roots.push(entry);
+    }
+    return c.json({ comments: roots });
   })
 
   .post('/posts/:id/comments', signedIn, validate('json', NewComment), async (c) => {
     const viewer = requireUser(c);
     const { post: p } = await findVisiblePost(c, c.req.param('id'));
-    const { body } = c.req.valid('json');
+    const { body, parentId } = c.req.valid('json');
     const db = c.get('db');
+    if (parentId) {
+      const parent = await db
+        .select({ parentId: comment.parentId })
+        .from(comment)
+        .where(and(eq(comment.id, parentId), eq(comment.postId, p.id)))
+        .get();
+      if (!parent || parent.parentId) {
+        throw new HTTPException(400, {
+          message: 'Replies must be attached to a top-level comment',
+        });
+      }
+    }
     const id = crypto.randomUUID();
     await db.batch([
-      db.insert(comment).values({ id, postId: p.id, authorId: viewer.id, body }),
+      db.insert(comment).values({ id, postId: p.id, authorId: viewer.id, body, parentId }),
       db
         .update(post)
         .set({ commentCount: recountComments(p.id) })

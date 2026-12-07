@@ -4,6 +4,7 @@ import type {
   HackatimeProjects,
   Me,
   Post,
+  PostLikes,
   Profile,
   Project,
   ProjectDetails,
@@ -26,6 +27,7 @@ export const keys = {
   hackatime: ['me', 'hackatime'] as const,
   post: (id: string) => ['post', id] as const,
   comments: (id: string) => ['comments', id] as const,
+  likes: (id: string) => ['likes', id] as const,
   user: (username: string) => ['user', username] as const,
   reports: ['admin', 'reports'] as const,
 };
@@ -208,13 +210,21 @@ export function useComments(postId: string) {
 export function useAddComment(postId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: string) =>
+    mutationFn: ({ body, parentId }: { body: string; parentId?: string }) =>
       api<{ comment: Comment }>(`/api/posts/${postId}/comments`, {
         method: 'POST',
-        json: { body },
+        json: { body, parentId },
       }),
     onSuccess: ({ comment }) => {
-      qc.setQueryData<Comment[]>(keys.comments(postId), (old) => [...(old ?? []), comment]);
+      qc.setQueryData<Comment[]>(keys.comments(postId), (old) => {
+        const comments = old ?? [];
+        if (!comment.parentId) return [...comments, comment];
+        return comments.map((entry) =>
+          entry.id === comment.parentId
+            ? { ...entry, replies: [...entry.replies, comment] }
+            : entry,
+        );
+      });
       qc.invalidateQueries({ queryKey: ['feed'] });
     },
   });
@@ -226,7 +236,9 @@ export function useDeleteComment(postId: string) {
     mutationFn: (commentId: string) => api(`/api/comments/${commentId}`, { method: 'DELETE' }),
     onSuccess: (_r, commentId) => {
       qc.setQueryData<Comment[]>(keys.comments(postId), (old) =>
-        (old ?? []).filter((c) => c.id !== commentId),
+        (old ?? [])
+          .filter((c) => c.id !== commentId)
+          .map((c) => ({ ...c, replies: c.replies.filter((reply) => reply.id !== commentId) })),
       );
     },
   });
@@ -235,6 +247,14 @@ export function useDeleteComment(postId: string) {
 export function setLike(postId: string, liked: boolean) {
   return api<{ likeCount: number; likedByMe: boolean }>(`/api/posts/${postId}/like`, {
     method: liked ? 'POST' : 'DELETE',
+  });
+}
+
+export function usePostLikes(postId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.likes(postId),
+    queryFn: () => api<PostLikes>(`/api/posts/${postId}/likes`),
+    enabled,
   });
 }
 

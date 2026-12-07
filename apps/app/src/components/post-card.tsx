@@ -20,6 +20,7 @@ import { sharePost } from '@/lib/share';
 import { clip, colors, radius } from '@/theme';
 import { Avatar } from './avatar';
 import { CommentsSheet } from './comments-sheet';
+import { LikesSheet } from './likes-sheet';
 import { LinksSheet } from './links-sheet';
 import { Slideshow } from './slideshow';
 import { VideoPost } from './video-post';
@@ -36,7 +37,7 @@ export function PostCard({ post, width, height, active }: Props) {
   const [liked, setLiked] = useState(post.likedByMe);
   const [likeCount, setLikeCount] = useState(post.likeCount);
   const [saved, setSaved] = useState(post.savedByMe);
-  const [sheet, setSheet] = useState<'links' | 'comments' | null>(null);
+  const [sheet, setSheet] = useState<'links' | 'comments' | 'likes' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
   const [paused, setPaused] = useState(false);
@@ -149,6 +150,7 @@ export function PostCard({ post, width, height, active }: Props) {
       const r = await setLike(post.id, want);
       setLikeCount(r.likeCount);
       qc.invalidateQueries({ queryKey: keys.post(post.id) });
+      qc.invalidateQueries({ queryKey: keys.likes(post.id) });
     } catch {
       setLiked(!want);
       setLikeCount((n) => n + (want ? -1 : 1));
@@ -288,6 +290,7 @@ export function PostCard({ post, width, height, active }: Props) {
           color={liked ? colors.red : colors.text}
           label={likeCount}
           onPress={() => toggleLike()}
+          onLabelPress={() => setSheet('likes')}
           a11y={liked ? 'Unlike' : 'Like'}
         />
         <Action
@@ -387,6 +390,7 @@ export function PostCard({ post, width, height, active }: Props) {
         visible={sheet === 'comments'}
         onClose={() => setSheet(null)}
       />
+      <LikesSheet postId={post.id} visible={sheet === 'likes'} onClose={() => setSheet(null)} />
     </View>
   );
 }
@@ -438,7 +442,37 @@ function Action(props: {
   onPress: () => void;
   a11y: string;
   color?: string;
+  onLabelPress?: () => void;
 }) {
+  const icon = (
+    <Ionicons
+      name={props.icon}
+      size={30}
+      color={props.color ?? colors.text}
+      style={styles.actionIcon}
+    />
+  );
+  if (props.onLabelPress) {
+    return (
+      <View style={styles.action}>
+        <Pressable
+          onPress={props.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={props.a11y}
+        >
+          {icon}
+        </Pressable>
+        <Pressable
+          onPress={props.onLabelPress}
+          accessibilityRole="button"
+          accessibilityLabel="See who liked this post"
+          hitSlop={8}
+        >
+          <Text style={styles.actionLabel}>{formatCount(props.label)}</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <Pressable
       onPress={props.onPress}
@@ -447,12 +481,7 @@ function Action(props: {
       accessibilityLabel={props.a11y}
       hitSlop={8}
     >
-      <Ionicons
-        name={props.icon}
-        size={30}
-        color={props.color ?? colors.text}
-        style={styles.actionIcon}
-      />
+      {icon}
       <Text style={styles.actionLabel}>{formatCount(props.label)}</Text>
     </Pressable>
   );

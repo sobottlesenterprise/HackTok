@@ -100,15 +100,17 @@ export function shapeProject(
 }
 
 export function shapeComment(
-  c: { id: string; body: string; createdAt: Date; authorId: string },
+  c: { id: string; parentId: string | null; body: string; createdAt: Date; authorId: string },
   author: UserFields,
   viewerId: string | null,
 ): Comment {
   return {
     id: c.id,
+    parentId: c.parentId,
     body: c.body,
     createdAt: c.createdAt.toISOString(),
     mine: c.authorId === viewerId,
     author: publicUser(author),
+    replies: [],
   };
 }

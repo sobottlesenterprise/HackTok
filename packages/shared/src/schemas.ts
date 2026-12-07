@@ -40,6 +40,7 @@ export type FeedQuery = z.infer<typeof FeedQuery>;
 
 export const NewComment = z.object({
   body: z.string().trim().min(1, 'Comment is empty').max(LIMITS.comment),
+  parentId: z.string().min(1).max(100).optional(),
 });
 export type NewComment = z.infer<typeof NewComment>;
 
@@ -238,11 +239,15 @@ export type Post = {
 
 export type Comment = {
   id: string;
+  parentId: string | null;
   body: string;
   createdAt: string;
   mine: boolean;
   author: PublicUser;
+  replies: Comment[];
 };
+
+export type PostLikes = { users: PublicUser[]; total: number };
 
 export type FeedPage = {
   posts: Post[];
